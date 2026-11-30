@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+// Checks the built site in dist/ (run `pnpm build` first):
+// - every page exists, has one <h1>, a title, a description and Open Graph tags, and
+//   carries <meta name="robots" content="noindex">;
+// - robots.txt disallows everything and there is no sitemap;
+// - no third-party script, stylesheet or font: every src/href is local, except the
+//   allowed outside links (reading list, Native Agentic social pages, the contact
+//   address, and links the specifications themselves carry);
+// - every internal link and #fragment resolves; no duplicate ids;
+// - fonts are self-hosted with their OFL licence files;
+// - the footer carries the contact facts on every page;
+// - only site files are deployed.
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { home, site } from "../src/content.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const dist = join(root, "dist");
+const errors = [];
+const fail = (m) => errors.push(m);
+if (!existsSync(dist)) {
+  console.error("check-dist: dist/ does not exist. Run `pnpm build` first.");
+  process.exit(1);
+}
+
+const expected = {
+  "index.html": "What native agentic means",
+  "specification/brief.html": "Native agentic briefs: specification",
+  "specification/ledger.html": "Native agentic ledger: specification",
+  "ledger.html": "Ledger",
+  "404.html": "Page not found",
+};
+
+const walk = (dir) =>
+  readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+const files = walk(dist).map((p) => relative(dist, p));
+
+for (const file of files) {
+  if (!/^(index\.html|404\.html|ledger\.html|specification\/(brief|ledger)\.html|robots\.txt|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+    fail(`dist/${file} is not a site file.`);
+  }
+}
+for (const licence of ["OFL-Source-Serif-4.txt", "OFL-IBM-Plex-Sans.txt", "OFL-IBM-Plex-Mono.txt"]) {
+  const path = join(dist, "fonts", licence);
+  if (!existsSync(path) || !/SIL Open Font License/.test(readFileSync(path, "utf8"))) fail(`dist/fonts/${licence} is missing or not the OFL.`);
+}
+const robots = existsSync(join(dist, "robots.txt")) ? readFileSync(join(dist, "robots.txt"), "utf8") : "";
+if (!/^User-agent:\s*\*\s*\nDisallow:\s*\/\s*$/m.test(robots)) fail("dist/robots.txt must be `User-agent: *` / `Disallow: /`.");
+const css = readFileSync(join(dist, "styles/site.css"), "utf8");
+for (const m of css.matchAll(/url\(\s*["']?([^"')]+)/g)) {
+  if (!m[1].startsWith("/fonts/")) fail(`site.css loads ${m[1]}; only /fonts/ is allowed.`);
+}
+if (/@import/.test(css)) fail("site.css must not @import.");
+
+const pages = new Map(files.filter((f) => f.endsWith(".html")).map((f) => [f, readFileSync(join(dist, f), "utf8")]));
+const ids = new Map([...pages].map(([f, html]) => [f, [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])]));
+const resolve = (path) => {
+  if (path === "/" || path === "") return "index.html";
+  const clean = path.replace(/^\//, "").replace(/\/$/, "");
+  if (pages.has(`${clean}.html`)) return `${clean}.html`;
+  if (files.includes(clean)) return clean;
+  return null;
+};
+
+// Outside links the site may carry. Spec pages may also carry the links written in
+// the specification files (they are moved verbatim).
+const specLinks = new Set(
+  ["native-agentic-brief.md", "native-agentic-ledger.md"].flatMap((f) =>
+    [...readFileSync(join(root, "specs", f), "utf8").matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
+  ),
+);
+const allowed = new Set([`mailto:${site.contact.email}`, ...site.social.map((s) => s.href), ...home.reading.items.map((i) => i.href)]);
+
+for (const [file, expectedH1] of Object.entries(expected)) {
+  const html = pages.get(file);
+  if (!html) {
+    fail(`dist/${file} is missing.`);
+    continue;
+  }
+  const h1s = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)];
+  if (h1s.length !== 1) fail(`dist/${file}: ${h1s.length} <h1>; expected one.`);
+  else if (h1s[0][1].replace(/<[^>]+>/g, "").trim() !== expectedH1) fail(`dist/${file}: <h1> is "${h1s[0][1]}", expected "${expectedH1}".`);
+}
+
+for (const [file, html] of pages) {
+  const where = `dist/${file}`;
+  if (!html.includes('<meta name="robots" content="noindex">')) fail(`${where}: robots noindex meta tag missing.`);
+  if (!/<title>[^<]+<\/title>/.test(html)) fail(`${where}: <title> missing.`);
+  for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'property="og:type"']) {
+    if (!new RegExp(`<meta ${tag} content="[^"]+"`).test(html)) fail(`${where}: <meta ${tag}> missing.`);
+  }
+  const all = ids.get(file);
+  for (const id of new Set(all.filter((id, i) => all.indexOf(id) !== i))) fail(`${where}: duplicate id "${id}".`);
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc=/g)) fail(`${where}: external script tag ${m[0]}.`);
+  if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(html)) {
+    fail(`${where}: analytics or third-party asset reference.`);
+  }
+  for (const piece of [site.plannedCompanyLine, site.contact.address, site.contact.email, "© 2026 North Castle Ventures LLC"]) {
+    if (!html.includes(piece)) fail(`${where}: footer is missing "${piece}".`);
+  }
+  const isSpec = file.startsWith("specification/");
+  for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
+    const url = m[2].replace(/&amp;/g, "&");
+    if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
+      if (allowed.has(url) || (isSpec && specLinks.has(url))) continue;
+      fail(`${where}: outside link not on the allow-list: ${url}`);
+      continue;
+    }
+    const [path, fragment] = url.split("#");
+    const target = path === "" ? file : resolve(path);
+    if (!target) {
+      fail(`${where}: link to ${url} does not resolve.`);
+      continue;
+    }
+    if (fragment && !(ids.get(target) ?? []).includes(fragment)) fail(`${where}: link to ${url}: no id "${fragment}" on ${target}.`);
+  }
+}
+
+if (errors.length) {
+  console.error(errors.map((e) => `check-dist: ${e}`).join("\n"));
+  process.exit(1);
+}
+console.log(`check-dist: clean (${pages.size} pages, noindex on each, no third-party assets, links and fragments resolve)`);

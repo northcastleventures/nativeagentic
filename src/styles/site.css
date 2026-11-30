@@ -257,8 +257,9 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
   .ledger-table td[data-label="Cost (USD)"]::before { content: "Cost (USD) "; display: inline; font: inherit; letter-spacing: 0; margin: 0; }
   .ledger-table td.num { text-align: left; }
   .copy-button { min-width: 44px; min-height: 44px; }
-  .cycle-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--na-space-16); }
-  .cycle-summary > :first-child { grid-column: 1 / -1; }
+  .cycle-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--na-space-16); padding: var(--na-space-16); }
+  .cycle-summary .cs-item { white-space: normal; min-width: 0; }
+  .cycle-summary > :first-child, .cycle-summary > :nth-child(5) { grid-column: 1 / -1; }
   .cs-spacer { display: none; }
   .table-scroll { overflow: visible; }
 }
