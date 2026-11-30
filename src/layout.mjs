@@ -1,0 +1,123 @@
+// Page shell and shared components, as HTML strings.
+import { nav, site } from "./content.mjs";
+
+export const esc = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+// Glyphs are aria-hidden and drawn in currentColor; the word beside each carries the meaning.
+export const icons = {
+  external:
+    '<svg class="icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  chevron:
+    '<svg class="icon chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  person:
+    '<svg class="glyph" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="4.5" fill="currentColor"/></svg>',
+  personMark:
+    '<svg class="glyph glyph-8" viewBox="0 0 8 8" width="8" height="8" aria-hidden="true" focusable="false"><circle cx="4" cy="4" r="3.5" fill="currentColor"/></svg>',
+  agent:
+    '<svg class="glyph" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg>',
+  hatch:
+    '<svg class="glyph" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="11" height="11" fill="none" stroke="currentColor"/><path d="M0 9 9 0M3 12 12 3M0 4 4 0M8 12l4-4" stroke="currentColor"/></svg>',
+  copy:
+    '<svg class="glyph" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="7" height="7" fill="none" stroke="currentColor"/><path d="M1.5 8.5v-7h7" fill="none" stroke="currentColor"/></svg>',
+};
+
+export const lockup = (variant = "brand") =>
+  `<span class="lockup lockup-${variant}"><span class="lockup-bar" aria-hidden="true"></span><span class="lockup-word" aria-hidden="true">${esc(site.lockup)}</span><span class="sr-only">${esc(site.name)}</span></span>`;
+
+export const externalLink = (href, label, className = "link") =>
+  `<a class="${className}" href="${esc(href)}" rel="noopener">${esc(label)}${icons.external}<span class="sr-only"> (external site)</span></a>`;
+
+export const sampleChip = (surface = "page") =>
+  `<span class="chip chip-sample chip-${surface}">${icons.hatch}<span>Sample data</span></span>`;
+
+export const sectionHeading = (number, title, id, { tag = "h2", margin = "" } = {}) => `
+<div class="section-heading">
+  <div class="margin-col"><span class="section-number">${esc(number)}</span>${margin}</div>
+  <div class="heading-row"><span class="accent-bar" aria-hidden="true"></span><${tag} id="${esc(id)}">${esc(title)}</${tag}></div>
+</div>`;
+
+const header = (active) => `
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="bar">
+    <a class="home-link" href="/">${lockup("brand")}</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" hidden>Menu</button>
+    <nav id="site-nav" class="site-nav" aria-label="Site">
+      <ul>
+        ${nav
+          .map(
+            (item) =>
+              `<li><a class="nav-item${item.key === active ? " is-active" : ""}" href="${esc(item.href)}"${item.key === active ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
+          )
+          .join("\n        ")}
+      </ul>
+    </nav>
+  </div>
+</header>`;
+
+const footer = ({ specVersion, lastChanged }) => `
+<footer class="site-footer">
+  <div class="footer-content">
+    <a class="home-link" href="/">${lockup("mono")}</a>
+    <div class="footer-text">
+      <p class="t-ui planned-line">${esc(site.plannedCompanyLine)}</p>
+      <p class="t-ui contact-line">
+        <span>${esc(site.contact.org)}</span><span aria-hidden="true">·</span>
+        <span>${esc(site.contact.address)}</span><span aria-hidden="true">·</span>
+        <a class="link-quiet" href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a>
+      </p>
+      <p class="t-ui social-line"><span>${esc(site.name)}:</span>${site.social.map((s) => externalLink(s.href, s.label, "link link-ui")).join("")}</p>
+      <p class="t-mono-small meta-line"><span>${esc(site.legal)}</span><span>Specification <span class="version">${esc(specVersion)}</span></span><span>Last changed ${esc(lastChanged)}</span></p>
+    </div>
+  </div>
+</footer>`;
+
+// The menu button only appears when this script runs; without it the nav stays open.
+const menuScript = `<script>
+(() => {
+  const button = document.querySelector(".menu-button");
+  const nav = document.getElementById("site-nav");
+  if (!button || !nav) return;
+  button.hidden = false;
+  document.documentElement.classList.add("has-menu");
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? "Close" : "Menu";
+    nav.classList.toggle("is-open", open);
+  });
+})();
+</script>`;
+
+export const page = ({ path, title, description, active, body, scripts = "", meta }) => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${esc(site.origin + path)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles/site.css">
+</head>
+<body>
+${header(active)}
+<main id="main" tabindex="-1">
+${body}
+</main>
+${footer(meta)}
+${menuScript}
+${scripts}
+</body>
+</html>
+`;

@@ -1,0 +1,168 @@
+// Page copy. Every sentence here comes from the Figma page designs in
+// "Native Agentic: design system" (Ja83afa7T8aErleEslAdHx), read 2026-11-30:
+// home / Desktop 59:10, Title block 66:121, ledger / Desktop 77:526,
+// 404 / Desktop 132:552 and 404 / Phone 132:727 (drawn 2026-11-30, PR #4 review R1.1).
+// Facts (address, email, social links) are from AGENTS.md.
+
+export const site = {
+  name: "Native Agentic",
+  lockup: "NativeAgentic",
+  origin: "https://nativeagentic.com",
+  plannedCompanyLine: "Native Agentic is a planned company, not yet formed. Inquiries route to North Castle Ventures.",
+  contact: {
+    org: "North Castle Ventures",
+    address: "355 Main Street, Armonk, NY 10504",
+    email: "info@northcastleventures.com",
+  },
+  social: [
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/111295177" },
+    { label: "X", href: "https://twitter.com/nativeagentic" },
+  ],
+  legal: "© 2026 North Castle Ventures LLC · Text CC BY 4.0, code Apache-2.0",
+};
+
+export const nav = [
+  { label: "Definition", href: "/#definition", key: "home" },
+  { label: "Test", href: "/#test", key: "test" },
+  { label: "Reading", href: "/#reading", key: "reading" },
+  { label: "Specification", href: "/specification/brief", key: "specification" },
+  { label: "Ledger", href: "/ledger", key: "ledger" },
+];
+
+export const home = {
+  title: "What native agentic means",
+  description:
+    "A building or business is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
+  definition: {
+    term: "native agentic",
+    text: "A building or business is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
+    number: "1",
+    asOf: "As of 2026-11-28",
+  },
+  actions: [
+    { label: "Apply the test", href: "#test", kind: "primary" },
+    { label: "Read the specification", href: "/specification/brief", kind: "secondary" },
+  ],
+  test: {
+    number: "2",
+    heading: "The test",
+    intro:
+      "Seven questions anyone can apply to a building or business. A yes to all seven means its records let a person and an agent do the same work under the same rules, and show which one acted.",
+    questions: [
+      "Can a person and an agent each complete the same task through the same records and permissions?",
+      "Does every action record which one acted, a person or an agent?",
+      "When an agent acts, does the record show on whose authority?",
+      "Are permissions granted to roles that a person or an agent can hold under the same rules?",
+      "Is the record append-only, with corrections written as new rows that reference the earlier row?",
+      "Can someone outside the operator read the record, or a faithful summary of it?",
+      "Is the cost of each action recorded, whether a person or an agent did it?",
+    ],
+  },
+  reading: {
+    number: "3",
+    heading: "Reading list",
+    items: [
+      {
+        date: "2025-09-16",
+        title: "Powering AI commerce with the new Agent Payments Protocol (AP2)",
+        source: "Stavan Parikh and Rao Surapaneni, Google Cloud Blog",
+        href: "https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol",
+      },
+      {
+        date: "2025-10-07",
+        title:
+          "Identity Management for Agentic AI: The new frontier of authorization, authentication, and security for an AI agent world",
+        source: "OpenID Foundation, Artificial Intelligence Identity Management Community Group (whitepaper)",
+        href: "https://openid.net/new-whitepaper-tackles-ai-agent-identity-challenges/",
+      },
+      {
+        date: "2026-03-27",
+        title: "To Ban or not to Ban? How Open Source Projects Govern GenAI Contributions",
+        source: "arXiv preprint 2603.26487",
+        href: "https://arxiv.org/abs/2603.26487",
+      },
+    ],
+  },
+  commons: {
+    number: "4",
+    heading: "The commons",
+    text: "The commons is where briefs are proposed, reviewed and recorded. Each brief follows the brief specification, and what happens to it is recorded in the ledger.",
+    links: [
+      { label: "Brief specification", href: "/specification/brief" },
+      { label: "The ledger", href: "/ledger" },
+    ],
+  },
+  notClaimed: [
+    "The test is a set of questions, not an approval of any system.",
+    "A yes describes the record, not how a system behaves.",
+  ],
+};
+
+export const ledgerPage = {
+  title: "Ledger",
+  description:
+    "The ledger records every brief, decision, run, review and cost in the commons, and whether a person or an agent acted. It is append-only.",
+  phase0: {
+    heading: "Phase 0",
+    body: "The commons is in Phase 0 and no cycle has opened yet. Nothing on this page is a record until one does.",
+  },
+  empty: {
+    label: "First cycle",
+    heading: "No records yet",
+    body: "No cycle has opened yet. When one does, each record appears here as a new row.",
+  },
+  example: {
+    intro:
+      "The cycle summary and rows below are sample data. They show how a cycle and its records are laid out; none of them is a record of the commons.",
+    summary: {
+      range: "2026-10-01 to 2026-10-31",
+      id: "sample-cycle-A, closed",
+      events: "128",
+      person: "41 events, 1,230.00",
+      agent: "87 events, 312.40",
+      total: "1,542.40",
+      closingHash: "9c41e07b",
+    },
+    caption: "Ledger events, sample cycle A",
+    rows: [
+      { seq: "1041", time: "2026-10-03 09:14:03Z", actor: "person", id: "sample-person-07", authority: "Own role: proposer", action: "proposed", subject: "sample-brief-A-004", cost: "0.00", hash: "9c41e0a7", prior: "1040" },
+      { seq: "1042", time: "2026-10-05 09:20:47Z", actor: "person", id: "sample-person-12", authority: "Own role: reviewer", action: "reviewer_committed", subject: "sample-brief-A-004", cost: "0.00", hash: "5be2d913", prior: "1041" },
+      { seq: "1043", time: "2026-10-12 11:02:19Z", actor: "agent", forRole: "steward", id: "sample-agent-05", authority: "Person: steward", action: "run_started", subject: "sample-brief-A-004", cost: "0.00", hash: "a07f3c58", prior: "1042" },
+      { seq: "1044", time: "2026-10-12 14:02:11Z", actor: "agent", forRole: "steward", id: "sample-agent-05", authority: "Person: steward", action: "run_finished", subject: "sample-brief-A-004", cost: "4.12", hash: "3fa9c2e1", prior: "1043" },
+      { seq: "1045", time: "2026-10-13 15:10:42Z", actor: "person", id: "sample-person-15", authority: "Own role: maintainer", action: "Correction of #1044: cost restated", correction: true, subject: "sample-brief-A-004", cost: "-0.40", hash: "b71e04d9", prior: "1044" },
+    ],
+  },
+  howToRead: {
+    marginLabel: "Columns",
+    marginNote: "Actor, On whose authority, Hash, Prior",
+    items: [
+      {
+        term: "Actor badges",
+        badges: true,
+        text: "Each row says in full whether a Person or an Agent acted. The word, the glyph, the badge form, the typeface and the row marker each carry that on their own; colour is a supporting cue. Neither actor is styled as more important.",
+      },
+      {
+        term: "On whose authority",
+        text: "This column names the authority the actor acted under: a person’s own role, a standing rule, or, when an agent acts for a person, that person’s role, shown as “Agent, for Person:” followed by that role, for example “Agent, for Person: steward”.",
+      },
+      {
+        term: "Append-only corrections",
+        text: "Rows are only ever added. A correction is a new row that references the row it corrects, and the earlier row stays as it was. In the example, row 1045 restates the cost of row 1044.",
+      },
+      {
+        term: "Hashes",
+        text: "Each row shows an 8-character hash of its record, with a copy control, and links to the prior event. A closed cycle summary shows the cycle’s closing hash.",
+      },
+    ],
+  },
+};
+
+export const notFound = {
+  title: "Page not found",
+  body: "This page does not exist.",
+  links: [
+    { label: "Go to the home page", href: "/" },
+    { label: "Read the brief specification", href: "/specification/brief" },
+    { label: "Read the ledger", href: "/ledger" },
+  ],
+};

@@ -1,0 +1,34 @@
+{
+  "$description": "Site-only tokens and the text pairs the contrast check measures. Site-only values are not in tokens.json because they were not read from Figma.",
+  "siteOnly": {
+    "focus-ring": { "alias": "text-primary", "reason": "The Figma focus/ring value was not read in the 2026-11-30 build (12-read budget); text/primary stands in until it is." }
+  },
+  "contrast": {
+    "minimum": 4.5,
+    "pairs": [
+      ["text-primary", "surface-default"],
+      ["text-primary", "surface-raised"],
+      ["text-primary", "surface-panel"],
+      ["text-secondary", "surface-default"],
+      ["text-secondary", "surface-raised"],
+      ["text-secondary", "surface-panel"],
+      ["text-inverse", "action-primary"],
+      ["accent-text", "surface-default"],
+      ["accent-text", "surface-raised"],
+      ["status-draft", "surface-default"],
+      ["status-caution", "surface-default"],
+      ["status-critical", "surface-default"],
+      ["status-critical", "surface-raised"],
+      ["actor-person", "actor-person-tint"],
+      ["actor-person", "surface-default"],
+      ["actor-agent", "surface-default"],
+      ["actor-agent", "surface-raised"],
+      ["code-text", "code-surface"],
+      ["code-text-secondary", "code-surface"],
+      ["ink-actor-person", "code-surface"],
+      ["ink-actor-person", "ink-actor-person-tint"],
+      ["ink-actor-agent", "code-surface"],
+      ["ink-caution", "code-surface"]
+    ]
+  }
+}

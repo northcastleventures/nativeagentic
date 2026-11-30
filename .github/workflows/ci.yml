@@ -1,0 +1,34 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable pnpm (the version in package.json)
+        run: corepack enable
+      - name: Install from the lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Tokens and contrast
+        run: pnpm tokens:check
+      - name: Specifications unchanged (or reviewed)
+        run: pnpm check:specs
+      - name: Build
+        run: pnpm build
+      - name: Built site (noindex, links, no third-party assets, fonts)
+        run: pnpm check:dist
+      - name: Copy rules (banned words, planned-company line, TruCast, spelling, placeholders)
+        run: pnpm check:copy
+      - name: Ledger renders empty and with a cycle file
+        run: pnpm test:ledger

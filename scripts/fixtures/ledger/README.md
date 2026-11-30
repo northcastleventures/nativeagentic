@@ -1,0 +1,1 @@
+Test fixture for `scripts/test-ledger.mjs`. Synthetic records: no person, agent, cost or hash in them is real, and none of them is a record of the commons. The site never builds from this folder except in that test.

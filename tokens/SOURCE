@@ -1,0 +1,10 @@
+Where tokens/tokens.json comes from.
+
+figma-file: Native Agentic: design system (https://www.figma.com/design/Ja83afa7T8aErleEslAdHx)
+read: 2026-11-30, read-only, by the build for ncv-ecosystem#929
+method: get_variable_defs on the frame "ledger / Desktop" (77:526), plus the token fallbacks in get_design_context for "home / Desktop" (59:10) and "Title block" (66:121)
+theme: light only. The dark-theme values were not read, so the site ships the light theme and no theme toggle.
+
+Values that came from design-context fallbacks rather than the variable read: action/primary, text/inverse, status/draft, and the light-mode actor/person-tint (#dcdedc; the variable read returned the dark-mode value #212429 because the ink strip pins Dark).
+
+When the design system changes, re-read the variables, update tokens.json and this file in one pull request, and run `pnpm tokens`.
