@@ -4,7 +4,7 @@ This repository will hold nativeagentic.com, the commons' brief and ledger speci
 
 ## What Native Agentic is
 
-- **"native agentic" is a public, descriptive phrase.** A building or business is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.
+- **"native agentic" is a public, descriptive phrase.** An organization or system is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.
 - **Native Agentic is also a planned company, not yet formed.** Never call it formed, independent, a partnership or a joint venture, and never write "LLC" after it. Wherever the company is named, carry this line verbatim:
   > Native Agentic is a planned company, not yet formed. Inquiries route to North Castle Ventures.
 - **The commons** (working name) is the community the specifications describe. Its **steward** of record is unresolved and is not Native Agentic.

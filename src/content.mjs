@@ -32,10 +32,10 @@ export const nav = [
 export const home = {
   title: "What native agentic means",
   description:
-    "A building or business is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
+    "An organization or system is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
   definition: {
     term: "native agentic",
-    text: "A building or business is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
+    text: "An organization or system is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
     number: "1",
     asOf: "As of 2026-11-28",
   },
@@ -47,7 +47,7 @@ export const home = {
     number: "2",
     heading: "The test",
     intro:
-      "Seven questions anyone can apply to a building or business. A yes to all seven means its records let a person and an agent do the same work under the same rules, and show which one acted.",
+      "Seven questions anyone can apply to an organization or system: a company, a building, a software project. A yes to all seven means its records let a person and an agent do the same work under the same rules, and show which one acted.",
     questions: [
       "Can a person and an agent each complete the same task through the same records and permissions?",
       "Does every action record which one acted, a person or an agent?",
