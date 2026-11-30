@@ -263,3 +263,8 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
   .cs-spacer { display: none; }
   .table-scroll { overflow: visible; }
 }
+
+/* 404 (Figma 404 / Desktop 132:552, 404 / Phone 132:727): one centred block, links stacked, 44 px targets. */
+.not-found { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--na-space-16); padding: 96px var(--na-space-24) 120px; }
+.not-found-links { list-style: none; margin: var(--na-space-8) 0 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+.not-found-links .link { display: inline-flex; align-items: center; min-height: 44px; }

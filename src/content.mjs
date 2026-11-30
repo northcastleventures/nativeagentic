@@ -1,6 +1,7 @@
 // Page copy. Every sentence here comes from the Figma page designs in
 // "Native Agentic: design system" (Ja83afa7T8aErleEslAdHx), read 2026-11-30:
-// home / Desktop 59:10, Title block 66:121, ledger / Desktop 77:526.
+// home / Desktop 59:10, Title block 66:121, ledger / Desktop 77:526,
+// 404 / Desktop 132:552 and 404 / Phone 132:727 (drawn 2026-11-30, PR #4 review R1.1).
 // Facts (address, email, social links) are from AGENTS.md.
 
 export const site = {
@@ -154,4 +155,14 @@ export const ledgerPage = {
       },
     ],
   },
+};
+
+export const notFound = {
+  title: "Page not found",
+  body: "This page does not exist.",
+  links: [
+    { label: "Go to the home page", href: "/" },
+    { label: "Read the brief specification", href: "/specification/brief" },
+    { label: "Read the ledger", href: "/ledger" },
+  ],
 };

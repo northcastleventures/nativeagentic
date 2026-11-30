@@ -15,7 +15,7 @@ import { page } from "../src/layout.mjs";
 import { readCycles } from "../src/ledger.mjs";
 import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
 import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
-import { home, ledgerPage } from "../src/content.mjs";
+import { home, ledgerPage, notFound } from "../src/content.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const arg = (name, fallback) => {
@@ -91,9 +91,9 @@ pages.push({
   html: page({
     path: "/404",
     title: "Page not found · Native Agentic",
-    description: "This page does not exist.",
+    description: notFound.body,
     active: "",
-    body: `<div class="title-block"><div class="margin-col"></div><div class="reading-col stack-24"><h1 class="t-h1">Page not found</h1><p class="t-body">This page does not exist. <a class="link" href="/">Go to the home page</a>.</p></div></div>`,
+    body: `<section class="not-found"><h1 class="t-h1">${notFound.title}</h1><p class="t-body">${notFound.body}</p><ul class="not-found-links">${notFound.links.map((l) => `<li><a class="link" href="${l.href}">${l.label}</a></li>`).join("")}</ul></section>`,
     meta,
   }),
 });
