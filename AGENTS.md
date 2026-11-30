@@ -37,6 +37,7 @@ The brief and ledger specifications (v0.4) are moving here from `northcastlevent
 
 - Work on a branch and open a pull request. `main` is protected: pull requests only, no force-push. **Merging, deploying and promoting are Parham's decisions**; do them only when he asks.
 - Commit as `palizadeh <17595638+palizadeh@users.noreply.github.com>` (Vercel refuses previews from unlinked authors). End agent commit messages with a `Co-Authored-By:` line for the model that wrote them.
+- **Worktrees stay in this repository.** Create worktrees only under `.claude/worktrees/` (where Claude Code puts them by default), never in a sibling folder such as `../.worktrees/`, in `/tmp` or in a session scratchpad. A checkout outside the repository misses its settings and `.gitignore`, and one in `/tmp` or a scratchpad can be wiped with unpushed work in it. Remove a worktree once its pull request is merged.
 - Draft, don't send: nothing goes to an outside system (email, social, DNS, registrars) without Parham seeing it first.
 - Name legal or financial exposure plainly and say "get counsel"; do not argue the merits.
 - Link every issue and pull request as a full GitHub URL, never a bare number.
