@@ -86,13 +86,34 @@ export function cycleSummary({ range, id, events, person, agent, total, closingH
 </div>`;
 }
 
+// The role of the person an agent acted for. `actor.on_behalf_of` is the handle of
+// "the person whose selection started the run" (ledger spec, section 2), so the role
+// is read from that selection only: the latest `selected` record for the same brief,
+// by that handle, before the run, in this cycle or an earlier one. Any other record
+// of theirs is about another act and is never used. Null when there is no such
+// record; the row then says "role not recorded". Nothing is guessed.
+const NO_ROLE = "role not recorded";
+export function roleOfPerson(handle, brief, beforeSeq, cycle, allCycles = []) {
+  if (!handle || !brief) return null;
+  const selection = [
+    ...allCycles.filter((c) => c.cycle < cycle.cycle).sort((a, b) => (a.cycle < b.cycle ? -1 : 1)).flatMap((c) => c.records),
+    ...cycle.records.filter((r) => r.seq < beforeSeq),
+  ]
+    .filter(({ record }) => record && typeof record === "object" && record.event === "selected" && record.brief === brief)
+    .filter(({ record }) => record.actor?.kind !== "agent" && record.actor?.handle === handle)
+    .filter(({ record }) => typeof record.actor.role === "string" && record.actor.role.trim() !== "")
+    .at(-1);
+  return selection ? selection.record.actor.role : null;
+}
+
 // A real cycle file, rendered with the same components as the sample.
-export function renderCycle(cycle, tableNumber) {
+export function renderCycle(cycle, tableNumber, allCycles = []) {
   const { records } = cycle;
   const rows = records.map(({ record, seq, hash }) => {
     const actor = record.actor ?? {};
     const kind = actor.kind === "agent" ? "agent" : "person";
-    const authority = kind === "agent" ? (actor.on_behalf_of ? `For ${actor.on_behalf_of}` : `Rule: ${actor.role ?? ""}`) : `Own role: ${actor.role ?? ""}`;
+    const forRole = kind === "agent" && actor.on_behalf_of ? (roleOfPerson(actor.on_behalf_of, record.brief, seq, cycle, allCycles) || NO_ROLE) : null;
+    const authority = kind === "agent" ? (forRole ? `Person: ${forRole}` : `Rule: ${actor.role ?? ""}`) : `Own role: ${actor.role ?? ""}`;
     const correction = record.event === "correction";
     const cost = money(record.cost_usd);
     return {
@@ -100,7 +121,7 @@ export function renderCycle(cycle, tableNumber) {
       seq: String(seq),
       time: fmtTime(record.at),
       actor: kind,
-      forRole: kind === "agent" && actor.on_behalf_of ? actor.on_behalf_of : null,
+      forRole,
       id: actor.handle ?? "",
       authority,
       action: correction ? `Correction of ${record.corrects ?? ""}${record.reason ? `: ${record.reason}` : ""}` : (record.event ?? ""),

@@ -84,7 +84,7 @@ export function ledgerBody({ cycles, asOf }) {
       <p class="t-body-small text-secondary">${esc(p.empty.body)}</p>
     </div>`
     : "";
-  const cycleBlocks = none ? "" : cycles.map((c) => renderCycle(c, ++table)).join("\n");
+  const cycleBlocks = none ? "" : cycles.map((c) => renderCycle(c, ++table, cycles)).join("\n");
   const sampleRows = ex.rows.map((r) => ({ ...r, anchor: `sample-${r.seq}`, priorAnchor: ex.rows.some((x) => x.seq === r.prior) ? `sample-${r.prior}` : "" }));
 
   return `
@@ -146,21 +146,37 @@ ${sectionHeading("3", "How to read this", "how-to-read")}
 </section>`;
 }
 
-// Copies a hash and announces "Copied" in a live region (first-party, no dependencies).
+// Copies a hash. The outcome is a word beside the button ("Copied" or "Copy failed"),
+// never a colour alone, and is announced in a live region that is cleared first, so a
+// second identical outcome is announced again (first-party, no dependencies).
 export const copyScript = `<div class="sr-only" aria-live="polite" id="copy-status"></div>
 <script>
 (() => {
   const status = document.getElementById("copy-status");
+  const timers = new WeakMap();
+  const show = (button, text, failed) => {
+    let note = button.nextElementSibling;
+    if (!note || !note.classList.contains("copy-note")) {
+      note = document.createElement("span");
+      note.className = "copy-note";
+      note.setAttribute("aria-hidden", "true");
+      button.after(note);
+    }
+    note.textContent = text;
+    note.classList.toggle("is-failed", failed);
+    status.textContent = "";
+    setTimeout(() => { status.textContent = text; }, 50);
+    clearTimeout(timers.get(button));
+    timers.set(button, setTimeout(() => { note.remove(); status.textContent = ""; }, 2000));
+  };
   document.addEventListener("click", async (event) => {
     const button = event.target.closest(".copy-button");
     if (!button) return;
     try {
       await navigator.clipboard.writeText(button.dataset.copy);
-      status.textContent = "Copied";
-      button.classList.add("is-copied");
-      setTimeout(() => { button.classList.remove("is-copied"); status.textContent = ""; }, 2000);
+      show(button, "Copied", false);
     } catch {
-      status.textContent = "Copy failed";
+      show(button, "Copy failed", true);
     }
   });
 })();

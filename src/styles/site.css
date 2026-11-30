@@ -161,7 +161,8 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 
 /* Ledger page. */
 .empty-state { background: var(--na-surface-raised); border: 1px solid var(--na-border-default); border-radius: var(--na-radius-sm); padding: var(--na-space-32); display: flex; flex-direction: column; gap: var(--na-space-8); }
-.sample-ledger, .cycle { display: flex; flex-direction: column; gap: var(--na-space-32); }
+.sample-ledger, .cycle { display: flex; flex-direction: column; gap: var(--na-space-32); min-width: 0; align-self: stretch; }
+.ledger-table { min-width: 0; max-width: 100%; }
 .section-wide { display: flex; flex-direction: column; gap: var(--na-space-64); }
 .cycle-summary { background: var(--na-code-surface); color: var(--na-code-text); border: 1px solid var(--na-border-strong); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--na-space-20); padding: var(--na-space-16) var(--na-space-24) var(--na-space-16) var(--na-space-24); }
 .cycle-summary.is-current { border-left: 4px solid var(--na-accent-rule); }
@@ -179,7 +180,11 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 .hash-cell { display: inline-flex; align-items: center; gap: var(--na-space-4); }
 .copy-button { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; padding: var(--na-space-4); border: 0; background: none; color: var(--na-text-primary); border-radius: var(--na-radius-md); cursor: pointer; }
 .copy-button:hover { background: var(--na-surface-panel); }
-.copy-button.is-copied { color: var(--na-accent-text); }
+/* Copy feedback is a word on screen (and in the live region), never a hue change: the accent is the record's alone. */
+/* Out of flow, under the hash, so the table never reflows while it shows. */
+.hash-cell { position: relative; }
+.copy-note { position: absolute; left: 0; top: 100%; z-index: 1; padding: 0 var(--na-space-4); background: var(--na-surface-raised); border-radius: var(--na-radius-sm); font: 500 12px/1.33 var(--na-font-sans); letter-spacing: 0.72px; color: var(--na-text-primary); white-space: nowrap; }
+.copy-note.is-failed { color: var(--na-status-critical); }
 .row-sample { display: inline-flex; margin-left: var(--na-space-8); color: var(--na-status-caution); vertical-align: middle; }
 .subject { font-weight: 600; white-space: nowrap; }
 .ledger-table td[data-label="Time (UTC)"], .ledger-table td[data-label="Prior"] { white-space: nowrap; }
@@ -202,6 +207,16 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 .glyph { flex: none; }
 .badge-compact .glyph { width: 10px; height: 10px; }
 .glyph-8 { width: 8px; height: 8px; }
+
+/* Between the phone and desktop frames (768 to 1247): the same two columns, narrowed to fit,
+   with a side gutter; spec tables take the reading column's width and scroll inside it, so the
+   page itself never scrolls sideways. */
+@media (min-width: 768px) and (max-width: 1247px) {
+  main { padding-left: var(--na-space-24); padding-right: var(--na-space-24); }
+  .title-block, .section-body, .section-heading { grid-template-columns: minmax(0, 200px) minmax(0, 680px); }
+  .home-definition { grid-template-columns: minmax(0, 200px) minmax(0, 760px); }
+  .spec-section .spec-table { width: auto; max-width: 100%; min-width: 0; }
+}
 
 /* Phone (frames at 390): one column, margin column folded above the heading. */
 @media (max-width: 767px) {
@@ -257,6 +272,10 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
   .ledger-table td[data-label="Cost (USD)"]::before { content: "Cost (USD) "; display: inline; font: inherit; letter-spacing: 0; margin: 0; }
   .ledger-table td.num { text-align: left; }
   .copy-button { min-width: 44px; min-height: 44px; }
+  /* 44px touch targets: the Prior link in each ledger card, and the footer's email address. */
+  .ledger-table .link-mono { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .contact-line { align-items: center; }
+  .contact-line a { display: inline-flex; align-items: center; min-height: 44px; }
   .cycle-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--na-space-16); padding: var(--na-space-16); }
   .cycle-summary .cs-item { white-space: normal; min-width: 0; }
   .cycle-summary > :first-child, .cycle-summary > :nth-child(5) { grid-column: 1 / -1; }
