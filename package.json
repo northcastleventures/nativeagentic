@@ -1,0 +1,28 @@
+{
+  "name": "nativeagentic",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "tokens": "node scripts/tokens.mjs",
+    "tokens:check": "node scripts/tokens.mjs --check",
+    "check:copy": "node scripts/check-copy.mjs",
+    "check:dist": "node scripts/check-dist.mjs",
+    "check:specs": "node scripts/check-specs.mjs",
+    "test:ledger": "node scripts/test-ledger.mjs",
+    "check": "pnpm tokens:check && pnpm check:specs && pnpm build && pnpm check:dist && pnpm check:copy && pnpm test:ledger",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "marked": "^18.3.0"
+  }
+}

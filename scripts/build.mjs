@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// Builds the static site into dist/.
+//
+//   node scripts/build.mjs [--out <dir>] [--ledger <dir>]
+//
+// Pages: / (home), /specification/brief and /specification/ledger (rendered from
+// specs/*.md at build time), /ledger (rendered from ledger/*.jsonl). Fonts are
+// copied from the @fontsource packages with their OFL licence files. No network,
+// no environment variables.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { page } from "../src/layout.mjs";
+import { readCycles } from "../src/ledger.mjs";
+import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
+import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
+import { home, ledgerPage } from "../src/content.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(name);
+  return i > -1 ? resolve(process.argv[i + 1]) : fallback;
+};
+const out = arg("--out", join(root, "dist"));
+const ledgerDir = arg("--ledger", join(root, "ledger"));
+
+// The date of the last commit, for "Last changed" and the ledger's "As of".
+// Falls back to the build date when there is no Git history (a tarball build).
+const gitDate = (...paths) => {
+  try {
+    const date = execFileSync("git", ["log", "-1", "--format=%cs", "--", ...paths], { cwd: root, encoding: "utf8" }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  } catch {
+    // no git
+  }
+  return new Date().toISOString().slice(0, 10);
+};
+
+rmSync(out, { recursive: true, force: true });
+const write = (path, content) => {
+  const full = join(out, path);
+  mkdirSync(dirname(full), { recursive: true });
+  writeFileSync(full, content);
+};
+
+// Specifications.
+const specs = Object.fromEntries(
+  Object.keys(specPages).map((file) => [file, parseSpec(readFileSync(join(root, "specs", file), "utf8"))]),
+);
+const brief = specs["native-agentic-brief.md"];
+const meta = {
+  specVersion: `${brief.version ?? ""}${brief.status ? ` (${brief.status.toLowerCase()})` : ""}`.trim(),
+  lastChanged: gitDate(),
+};
+
+const pages = [];
+pages.push({
+  file: "index.html",
+  html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody(), meta }),
+});
+for (const [file, spec] of Object.entries(specs)) {
+  const { route } = specPages[file];
+  pages.push({
+    file: `${route.slice(1)}.html`,
+    html: page({
+      path: route,
+      title: `${spec.title} · Native Agentic`,
+      description: `${spec.title}, ${spec.status ? `${spec.status.toLowerCase()} ` : ""}${spec.version ?? ""}. Rendered from specs/${file}.`,
+      active: "specification",
+      body: `<div class="page-spec">${renderSpec({ file, spec, all: specs })}</div>`,
+      meta,
+    }),
+  });
+}
+const cycles = readCycles(ledgerDir);
+pages.push({
+  file: "ledger.html",
+  html: page({
+    path: "/ledger",
+    title: "Ledger · Native Agentic",
+    description: ledgerPage.description,
+    active: "ledger",
+    body: `<div class="page-ledger">${ledgerBody({ cycles, asOf: gitDate("ledger") })}</div>`,
+    scripts: copyScript,
+    meta,
+  }),
+});
+pages.push({
+  file: "404.html",
+  html: page({
+    path: "/404",
+    title: "Page not found · Native Agentic",
+    description: "This page does not exist.",
+    active: "",
+    body: `<div class="title-block"><div class="margin-col"></div><div class="reading-col stack-24"><h1 class="t-h1">Page not found</h1><p class="t-body">This page does not exist. <a class="link" href="/">Go to the home page</a>.</p></div></div>`,
+    meta,
+  }),
+});
+for (const p of pages) write(p.file, p.html);
+
+// Styles.
+write("styles/site.css", `${readFileSync(join(root, "src/styles/tokens.css"), "utf8")}\n${readFileSync(join(root, "src/styles/site.css"), "utf8")}`);
+
+// Fonts (SIL Open Font License 1.1), self-hosted.
+const fonts = [
+  ["@fontsource-variable/source-serif-4", ["source-serif-4-latin-wght-normal.woff2", "source-serif-4-latin-wght-italic.woff2"], "OFL-Source-Serif-4.txt"],
+  ["@fontsource/ibm-plex-sans", ["ibm-plex-sans-latin-400-normal.woff2", "ibm-plex-sans-latin-500-normal.woff2", "ibm-plex-sans-latin-600-normal.woff2"], "OFL-IBM-Plex-Sans.txt"],
+  ["@fontsource/ibm-plex-mono", ["ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-latin-500-normal.woff2"], "OFL-IBM-Plex-Mono.txt"],
+];
+mkdirSync(join(out, "fonts"), { recursive: true });
+for (const [pkg, files, licence] of fonts) {
+  const dir = join(root, "node_modules", pkg);
+  for (const f of files) copyFileSync(join(dir, "files", f), join(out, "fonts", f));
+  copyFileSync(join(dir, "LICENSE"), join(out, "fonts", licence));
+}
+
+// Favicon: the lockup bar on the page surface, from the tokens.
+const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8")).color;
+write(
+  "favicon.svg",
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="${tokens["surface-default"].value}"/><rect x="13" y="6" width="6" height="20" fill="${tokens["brand-orange"].value}"/></svg>\n`,
+);
+
+// robots.txt: disallow everything until Parham lifts noindex.
+copyFileSync(join(root, "public/robots.txt"), join(out, "robots.txt"));
+
+console.log(`build: ${pages.length} pages, ${cycles.length} ledger cycle file(s) -> ${out}`);
