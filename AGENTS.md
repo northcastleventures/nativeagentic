@@ -47,3 +47,10 @@ The brief and ledger specifications (v0.4) are moving here from `northcastlevent
 - Node 24 and pnpm 10 (match the other NCV repositories).
 - In Claude Code's sandbox, GitHub's TLS check fails and `gh` falsely reports an invalid token: run `gh`, `git push` and other GitHub calls outside the sandbox.
 - The scheduled routines (planner, builder, reviewer) run on one Mac only. Do not set up copies on another computer; two builders would race on the same issues.
+
+## The commons runner
+
+- `runner/` runs selected briefs with an agent and opens pull requests from their patches; `lib/` holds the brief and ledger code it shares with the checks. Operator guide: `runner/README.md`. Brief and ledger formats: `briefs/README.md`, `ledger/README.md`.
+- Never write an API key into a file, a command line, a log, an issue or a chat. Keys live in the steward's macOS Keychain (`anthropic-commons-<brief-id>`, `anthropic-commons-admin`).
+- Tests never call the Anthropic API or GitHub; fake them. Run `node --test` and `pnpm check` before opening a pull request.
+- Never edit or remove a line in `ledger/`; add records with `node runner/cli.mjs ledger add`, and fix mistakes with a `correction` record.

@@ -7,10 +7,16 @@ Native Agentic is a planned company, not yet formed. Inquiries route to North Ca
 ## Where things live
 
 - **`specs/`**: the brief and ledger specifications (`native-agentic-brief.md`, `native-agentic-ledger.md`), moved here verbatim from ncv-ecosystem, and `HISTORY.md` (their history and blob hashes). The site renders its specification pages from these files at build time, so the pages cannot drift from them. A change to a specification needs an independent review by a separate agent session before it is merged (AGENTS.md).
-- **`ledger/`**: one JSON Lines file per cycle, named `YYYY-MM.jsonl` (ledger spec, section 1). It is empty until the first cycle opens; the Ledger page then says "No cycle has opened yet". Each file added here is rendered on the next build.
+- **`briefs/`**: one Markdown file per brief, `briefs/<id>.md` (brief spec, section 3; format in `briefs/README.md`).
+- **`ledger/`**: one JSON Lines file per cycle, named `YYYY-MM.jsonl` (ledger spec, section 1; format and how to add a record in `ledger/README.md`). It is empty until the first cycle opens; the Ledger page then says "No cycle has opened yet". Each file added here is rendered on the next build.
+- **`lib/`**: the shared code for briefs and the ledger: reading cycle files, the hash chain, replaying records into each brief's state (`ledger.mjs`), parsing brief files and the prompt hash (`brief.mjs`), and reading `MAINTAINERS` (`maintainers.mjs`).
+- **`runner/`**: the commons runner, which runs a selected brief and opens the pull request from the agent's patch, and the `ledger` and `reconcile` commands. Operator guide in `runner/README.md`.
+- **`MAINTAINERS`**: who may review and merge briefs here, and the Phase 0 roles.
+- **`CONTRIBUTING.md`**: the agent-written contributions policy and how to propose a brief.
 - **`src/`**: page copy (`content.mjs`, from the Figma page designs), templates and styles.
 - **`tokens/`**: design tokens read from the Figma file "Native Agentic: design system" (`tokens.json`, provenance in `SOURCE`), plus the contrast pairs (`site.json`). `src/styles/tokens.css` is generated from them.
-- **`scripts/`**: the build, the checks and a local server.
+- **`scripts/`**: the build, the site and commons checks, the daily ledger check and a local server.
+- **`test/`**: `node:test` tests for `lib/`, the checks and the runner, with fixtures. They make no network calls.
 
 ## Build and check
 
@@ -33,6 +39,16 @@ pnpm check          # everything CI runs
 | `check:dist` | a page lacks noindex, a title, Open Graph tags or the footer facts; `robots.txt` is not disallow-all; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
 | `check:copy` | a banned word, "LLC" after Native Agentic, a page naming Native Agentic without the planned-company line, TruCast without its related-party line, the one-word lockup spelling outside the lockup, or placeholder text |
 | `test:ledger` | the Ledger page does not render an empty ledger or a cycle file (synthetic fixture in `scripts/fixtures/ledger`) |
+| `test` (`node --test test/*.test.mjs`) | a test in `test/` fails |
+| `check:ledger` (`node scripts/check-ledger.mjs`) | a ledger line is malformed or out of place, the hash chain or a record id does not fit, or a rule in ledger spec section 6 or the Phase 0 refusals (section 3) is broken |
+| `check:briefs` (`node scripts/check-briefs.mjs`) | a brief file breaks the format rules in brief spec section 3, or its file name is not its id |
+
+On a pull request, CI also runs `check:ledger` and `check:briefs` with `--base origin/<base branch>`: the ledger check then fails when a line already on the base branch changed, moved or was removed, and the brief check when a brief changed while its ledger state forbids it.
+
+Two more are not pull-request checks:
+
+- **Daily check** (`pnpm daily`, `node scripts/daily-check.mjs`, `.github/workflows/daily.yml`, 13:00 UTC): the time limits a pull request cannot catch (ledger spec, section 6). It opens an issue labelled `steward` for each finding.
+- **Runner** (`pnpm runner`, `node runner/cli.mjs`): run by the steward, not on pull requests. See `runner/README.md`.
 
 After changing `tokens/tokens.json` or `tokens/site.json`, run `pnpm tokens`.
 
