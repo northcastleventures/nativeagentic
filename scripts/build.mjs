@@ -93,7 +93,7 @@ pages.push({
     title: "Page not found · Native Agentic",
     description: notFound.body,
     active: "",
-    body: `<section class="not-found"><h1 class="t-h1">${notFound.title}</h1><p class="t-body">${notFound.body}</p><ul class="not-found-links">${notFound.links.map((l) => `<li><a class="link" href="${l.href}">${l.label}</a></li>`).join("")}</ul></section>`,
+    body: `<section class="not-found"><h1 class="t-h1">${notFound.title}</h1><p class="t-body">${notFound.body}</p><ul class="not-found-links">${notFound.links.map((l) => `<li><a class="link link-body" href="${l.href}">${l.label}</a></li>`).join("")}</ul></section>`,
     meta,
   }),
 });

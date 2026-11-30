@@ -213,6 +213,11 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
    page itself never scrolls sideways. */
 @media (min-width: 768px) and (max-width: 1247px) {
   main { padding-left: var(--na-space-24); padding-right: var(--na-space-24); }
+  /* Header gutter to match main: 24px on the right so the last nav item clears the edge; 8px on
+     the left because the home link's own 16px padding puts the lockup on main's 24px edge. The
+     smaller gap only matters near 768, where the lockup and nav would otherwise not fit; the home
+     link's 16px padding still separates them. */
+  .site-header .bar { padding-left: var(--na-space-8); padding-right: var(--na-space-24); gap: var(--na-space-8); }
   .title-block, .section-body, .section-heading { grid-template-columns: minmax(0, 200px) minmax(0, 680px); }
   .home-definition { grid-template-columns: minmax(0, 200px) minmax(0, 760px); }
   .spec-section .spec-table { width: auto; max-width: 100%; min-width: 0; }
