@@ -1,3 +1,10 @@
 node_modules/
 dist/
+
+# Claude Code files that belong to one machine
+.claude/settings.local.json
+.claude/worktrees/
+.claude/.cc-writes
+
+# macOS
 .DS_Store

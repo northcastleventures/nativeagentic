@@ -1,0 +1,8 @@
+{
+  "enabledPlugins": {
+    "campus-ops@campus-ops": false
+  },
+  "permissions": {
+    "blockReadsOutsideWorkingDirectories": true
+  }
+}
