@@ -1,0 +1,33 @@
+name: daily
+# Ledger spec section 6, "Daily scheduled check": reads the ledger once a day and
+# opens (or comments on) an issue labelled `steward` for each time limit that ran
+# out. It writes nothing to the repository.
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: daily-check
+  cancel-in-progress: false
+jobs:
+  daily-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Enable pnpm (the version in package.json)
+        run: corepack enable
+      - name: Install from the lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Daily check (opens or comments on steward issues)
+        run: node scripts/daily-check.mjs --open-issues --repo "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

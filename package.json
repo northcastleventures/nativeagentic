@@ -16,13 +16,21 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:specs": "node scripts/check-specs.mjs",
     "test:ledger": "node scripts/test-ledger.mjs",
-    "check": "pnpm tokens:check && pnpm check:specs && pnpm build && pnpm check:dist && pnpm check:copy && pnpm test:ledger",
+    "test": "node --test test/*.test.mjs",
+    "check:ledger": "node scripts/check-ledger.mjs",
+    "check:briefs": "node scripts/check-briefs.mjs",
+    "daily": "node scripts/daily-check.mjs",
+    "runner": "node runner/cli.mjs",
+    "ledger": "node runner/cli.mjs ledger",
+    "check": "pnpm tokens:check && pnpm check:specs && pnpm build && pnpm check:dist && pnpm check:copy && pnpm test:ledger && pnpm test && pnpm check:ledger && pnpm check:briefs",
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
-    "marked": "^18.3.0"
+    "marked": "^18.3.0",
+    "yaml": "^2.9.1"
   }
 }

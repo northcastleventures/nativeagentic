@@ -1,0 +1,15 @@
+# MAINTAINERS: the people who may review and merge briefs in this repository.
+#
+# One person per line: @handle, name, notes. Separate the fields with a tab or
+# with two or more spaces. Lines starting with # are comments.
+#
+# The ledger check reads this file for the Phase 0 reviewer rule (brief spec,
+# section 2a): a committed reviewer must be listed here, or be a maintainer of
+# record of the opted-in target repository, and may not be the brief's proposer.
+#
+# Phase 0 roles, from the first cycle (2026-12). The steward of record is
+# unresolved (brief spec, section 14). Parham acts as steward for Phase 0 until
+# it is settled; that is an operating role, not a statement of who the steward
+# of record is.
+@palizadeh  Parham Alizadeh  acting steward for Phase 0 (selects briefs, opens and closes cycles, operates the runner); maintainer; merges
+@palizad  Pierce  reviewer; maintainer

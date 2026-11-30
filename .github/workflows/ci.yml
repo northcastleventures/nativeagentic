@@ -13,6 +13,9 @@ jobs:
       COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The ledger and brief checks read the base branch's ledger and briefs with git.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -32,3 +35,23 @@ jobs:
         run: pnpm check:copy
       - name: Ledger renders empty and with a cycle file
         run: pnpm test:ledger
+      - name: Unit tests (lib, checks, runner; no network)
+        run: pnpm test
+      - name: Ledger check (ledger spec, section 6)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            node scripts/check-ledger.mjs --base "origin/$BASE_REF"
+          else
+            node scripts/check-ledger.mjs
+          fi
+      - name: Brief check (brief spec, section 3)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            node scripts/check-briefs.mjs --base "origin/$BASE_REF"
+          else
+            node scripts/check-briefs.mjs
+          fi
