@@ -163,15 +163,15 @@ export function cycleRows(cycle, allCycles = [], { linkBase = "" } = {}) {
   });
 }
 
-// A real cycle file, rendered with the same components as the sample.
-export function renderCycle(cycle, tableNumber, allCycles = []) {
+// The cycle summary of a real cycle file. The Ledger page and the cycle report
+// (/ledger/cycles/<cycle>) both render it through this function.
+export function realCycleSummary(cycle, allCycles = [], rows = cycleRows(cycle, allCycles)) {
   const { records } = cycle;
-  const rows = cycleRows(cycle, allCycles);
   const times = records.map((r) => r.record.at).filter(Boolean).sort();
   const closed = records.some((r) => r.record.event === "cycle_closed");
   const count = (kind) => rows.filter((r) => r.actor === kind);
   const sum = (list) => list.reduce((acc, r) => acc + (r.cost ? Number.parseFloat(r.cost) : 0), 0);
-  const summary = cycleSummary({
+  return cycleSummary({
     range: times.length ? `${times[0].slice(0, 10)} to ${times.at(-1).slice(0, 10)}` : cycle.cycle,
     id: `${cycle.cycle}, ${closed ? "closed" : "open"}`,
     events: String(rows.length),
@@ -182,8 +182,16 @@ export function renderCycle(cycle, tableNumber, allCycles = []) {
     sample: false,
     current: !closed,
   });
+}
+
+// A real cycle file, rendered with the same components as the sample. `reportHref`, when
+// given, links the summary to the cycle's report (closed cycles the build writes one for).
+export function renderCycle(cycle, tableNumber, allCycles = [], { reportHref = null, reportLabel = "" } = {}) {
+  const rows = cycleRows(cycle, allCycles);
+  const summary = realCycleSummary(cycle, allCycles, rows);
+  const link = reportHref ? `\n<p class="cycle-report-link"><a class="link link-ui" href="${esc(reportHref)}">${esc(reportLabel)}</a></p>` : "";
   return `<div class="cycle" id="cycle-${esc(cycle.cycle)}">
-${summary}
+${summary}${link}
 ${ledgerTable({ number: tableNumber, caption: `Ledger events, cycle ${cycle.cycle}`, rows, sample: false })}
 </div>`;
 }

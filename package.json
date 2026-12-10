@@ -17,13 +17,14 @@
     "check:specs": "node scripts/check-specs.mjs",
     "test:ledger": "node scripts/test-ledger.mjs",
     "test:brief": "node scripts/test-brief.mjs",
+    "test:cycle-report": "node scripts/test-cycle-report.mjs",
     "test": "node --test test/*.test.mjs packages/wording-check/test/*.test.mjs",
     "check:ledger": "node scripts/check-ledger.mjs",
     "check:briefs": "node scripts/check-briefs.mjs",
     "daily": "node scripts/daily-check.mjs",
     "runner": "node runner/cli.mjs",
     "ledger": "node runner/cli.mjs ledger",
-    "check": "pnpm tokens:check && pnpm check:specs && pnpm build && pnpm check:dist && pnpm check:copy && pnpm test:ledger && pnpm test:brief && pnpm test && pnpm check:ledger && pnpm check:briefs",
+    "check": "pnpm tokens:check && pnpm check:specs && pnpm build && pnpm check:dist && pnpm check:copy && pnpm test:ledger && pnpm test:brief && pnpm test:cycle-report && pnpm test && pnpm check:ledger && pnpm check:briefs",
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {

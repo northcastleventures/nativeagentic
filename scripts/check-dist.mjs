@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks the built site in dist/ (run `pnpm build` first):
 // - every page exists, has one <h1>, a title, a description and Open Graph tags; every page but the
-//   404 carries a canonical link at the served host and no noindex, and the 404 carries noindex;
+//   404 and the cycle reports carries a canonical link at the served host and no noindex, and the
+//   404 and each cycle report (/ledger/cycles/<cycle>) carry noindex and no canonical link;
 // - robots.txt allows crawling and names the sitemap; sitemap.xml lists exactly the canonical URLs;
 // - vercel.json sends no X-Robots-Tag;
 // - no third-party script, stylesheet or font (but for the Ventures stream's GA4 snippet on a production
@@ -12,6 +13,9 @@
 //   (a link to /ledger/briefs may name the briefs index before a build writes it);
 // - every brief file has its page at /ledger/briefs/<id> with the brief's title as <h1>, and a
 //   brief page may link to the pull requests the ledger's pr_opened records name;
+// - every cycle with a cycle_closed record in its own file has its report at /ledger/cycles/<cycle>
+//   with "Cycle <cycle> report" as <h1>, and no other cycle has one; a report may link to the pull
+//   requests, release provenance and value sources the ledger names;
 // - fonts are self-hosted with their OFL licence files;
 // - the footer carries the contact facts on every page;
 // - only site files are deployed.
@@ -19,6 +23,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRIEF_ID, parseBrief } from "../lib/brief.mjs";
+import { closedCycles } from "../lib/cycle-report.mjs";
 import { readLedger } from "../lib/ledger.mjs";
 import { home, site } from "../src/content.mjs";
 import { analyticsSnippet } from "../src/layout.mjs";
@@ -47,13 +52,24 @@ for (const name of existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => 
 }
 // The briefs index is another brief's page; until a build writes it, links to it are allowed.
 const PENDING_PATHS = new Set(["/ledger/briefs"]);
-// Pull requests the ledger names (pr_opened); brief pages link to them.
+// Pull requests the ledger names (pr_opened); brief pages and cycle reports link to them.
+const ledgerEntries = readLedger(join(root, "ledger")).entries;
 const prLinks = new Set(
-  readLedger(join(root, "ledger"))
-    .entries.map((e) => e.record)
+  ledgerEntries
+    .map((e) => e.record)
     .filter((r) => r && r.event === "pr_opened" && typeof r.pr === "string")
     .map((r) => r.pr),
 );
+// Release provenance and value sources the ledger names; cycle reports link to them.
+const reportLinks = new Set([
+  ...prLinks,
+  ...ledgerEntries.map((e) => e.record?.release?.provenance).filter((v) => typeof v === "string"),
+  ...ledgerEntries.map((e) => (e.record?.event === "value_recorded" ? e.record.value_source : null)).filter((v) => typeof v === "string"),
+]);
+// One report per cycle whose file holds a cycle_closed record (scripts/build.mjs); they carry noindex.
+const reportFiles = new Set(closedCycles(ledgerEntries).map((cycle) => `ledger/cycles/${cycle}.html`));
+for (const file of reportFiles) expected[file] = `Cycle ${file.slice(14, -5)} report`;
+const isReportFile = (file) => file.startsWith("ledger/cycles/");
 // Words taken from a brief file (data-verbatim="brief", and the prompt's copy value) are the
 // brief's text, escaped by the build: they may name analytics without loading any.
 const withoutBriefText = (html) =>
@@ -67,9 +83,10 @@ const walk = (dir) =>
 const files = walk(dist).map((p) => relative(dist, p));
 
 for (const file of files) {
-  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs\/\d{4}-\d{2}-\d{3}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs\/\d{4}-\d{2}-\d{3}\.html|ledger\/cycles\/\d{4}-\d{2}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
     fail(`dist/${file} is not a site file.`);
   }
+  if (isReportFile(file) && !reportFiles.has(file)) fail(`dist/${file}: a cycle report for a cycle with no cycle_closed record.`);
 }
 for (const licence of ["OFL-Source-Serif-4.txt", "OFL-IBM-Plex-Sans.txt", "OFL-IBM-Plex-Mono.txt"]) {
   const path = join(dist, "fonts", licence);
@@ -120,11 +137,12 @@ for (const [file, html] of pages) {
   const where = `dist/${file}`;
   const noindex = html.includes('<meta name="robots" content="noindex">');
   const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
-  if (file === "404.html") {
-    if (!noindex) fail(`${where}: the 404 page must carry noindex.`);
-    if (canonical) fail(`${where}: the 404 page must not carry a canonical link.`);
+  if (file === "404.html" || isReportFile(file)) {
+    const what = file === "404.html" ? "the 404 page" : "a cycle report";
+    if (!noindex) fail(`${where}: ${what} must carry noindex.`);
+    if (canonical) fail(`${where}: ${what} must not carry a canonical link.`);
   } else {
-    if (noindex) fail(`${where}: carries noindex; only the 404 page may.`);
+    if (noindex) fail(`${where}: carries noindex; only the 404 page and the cycle reports may.`);
     const path = file === "index.html" ? "/" : `/${file.replace(/\.html$/, "")}`;
     if (canonical !== site.origin + path) fail(`${where}: canonical link is ${canonical ?? "missing"}, expected ${site.origin + path}.`);
     else canonicals.add(canonical);
@@ -138,7 +156,8 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/<script\b[^>]*\bsrc=/g)) fail(`${where}: external script tag ${m[0]}.`);
   // The one analytics allowed: the Ventures stream's GA4 snippet, exactly as src/layout.mjs writes it (production builds only).
   const isBrief = file.startsWith("ledger/briefs/");
-  const rest = (isBrief ? withoutBriefText(html) : html).split(analyticsSnippet(site.gaMeasurementId)).join("");
+  const isReport = isReportFile(file);
+  const rest = (isBrief || isReport ? withoutBriefText(html) : html).split(analyticsSnippet(site.gaMeasurementId)).join("");
   if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(rest)) {
     fail(`${where}: analytics or third-party asset reference.`);
   }
@@ -149,7 +168,7 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const url = m[2].replace(/&amp;/g, "&");
     if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
-      if (allowed.has(url) || (isSpec && specLinks.has(url)) || (isBrief && prLinks.has(url)) || url === canonical) continue;
+      if (allowed.has(url) || (isSpec && specLinks.has(url)) || (isBrief && prLinks.has(url)) || (isReport && reportLinks.has(url)) || url === canonical) continue;
       fail(`${where}: outside link not on the allow-list: ${url}`);
       continue;
     }
@@ -173,4 +192,4 @@ if (errors.length) {
   console.error(errors.map((e) => `check-dist: ${e}`).join("\n"));
   process.exit(1);
 }
-console.log(`check-dist: clean (${pages.size} pages, canonical links and sitemap agree, 404 noindex, no third-party assets, links and fragments resolve)`);
+console.log(`check-dist: clean (${pages.size} pages, ${reportFiles.size} cycle report(s), canonical links and sitemap agree, 404 and cycle reports noindex, no third-party assets, links and fragments resolve)`);
