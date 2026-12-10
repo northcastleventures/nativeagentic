@@ -3,7 +3,8 @@
 // - every page exists, has one <h1>, a title, a description and Open Graph tags, and
 //   carries <meta name="robots" content="noindex">;
 // - robots.txt disallows everything and there is no sitemap;
-// - no third-party script, stylesheet or font: every src/href is local, except the
+// - no third-party script, stylesheet or font (but for the Ventures stream's GA4 snippet on a production
+//   build): every src/href is local, except the
 //   allowed outside links (reading list, Native Agentic social pages, the contact
 //   address, and links the specifications themselves carry);
 // - every internal link and #fragment resolves; no duplicate ids;
@@ -14,6 +15,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { home, site } from "../src/content.mjs";
+import { analyticsSnippet } from "../src/layout.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -96,7 +98,9 @@ for (const [file, html] of pages) {
   const all = ids.get(file);
   for (const id of new Set(all.filter((id, i) => all.indexOf(id) !== i))) fail(`${where}: duplicate id "${id}".`);
   for (const m of html.matchAll(/<script\b[^>]*\bsrc=/g)) fail(`${where}: external script tag ${m[0]}.`);
-  if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(html)) {
+  // The one analytics allowed: the Ventures stream's GA4 snippet, exactly as src/layout.mjs writes it (production builds only).
+  const rest = html.split(analyticsSnippet(site.gaMeasurementId)).join("");
+  if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(rest)) {
     fail(`${where}: analytics or third-party asset reference.`);
   }
   for (const piece of [site.plannedCompanyLine, site.contact.address, site.contact.email, "© 2026 North Castle Ventures LLC"]) {

@@ -103,6 +103,11 @@ main { max-width: 1200px; margin: 0 auto; padding: var(--na-space-64) 0 var(--na
 .button-secondary { border: 1px solid var(--na-border-strong); color: var(--na-text-primary); }
 .button-secondary:hover { background: var(--na-surface-panel); }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+/* Analytics consent banner (production builds only): a card in the corner on wide screens, a bar at the foot on phones. */
+.consent-banner { position: fixed; right: var(--na-space-16); bottom: var(--na-space-16); z-index: 50; max-width: 28rem; padding: var(--na-space-16); border: 1px solid var(--na-border-strong); border-radius: var(--na-radius-md); background: var(--na-surface-panel); color: var(--na-text-primary); }
+.consent-banner[hidden] { display: none; }
+.consent-text { margin: 0; }
+.consent-actions { display: flex; gap: var(--na-space-8); margin-top: var(--na-space-12); }
 
 /* Definition block (14:24). */
 .definition-block { background: var(--na-surface-panel); border-left: 2px solid var(--na-text-primary); padding: var(--na-space-32); display: flex; flex-direction: column; gap: var(--na-space-16); }
@@ -225,6 +230,7 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 
 /* Phone (frames at 390): one column, margin column folded above the heading. */
 @media (max-width: 767px) {
+  .consent-banner { left: 0; right: 0; bottom: 0; max-width: none; border-width: 1px 0 0; border-radius: 0; }
   body { font-size: 18px; }
   .site-header .bar { gap: var(--na-space-8); flex-wrap: wrap; padding-right: var(--na-space-16); }
   .home-link { padding: var(--na-space-16); }

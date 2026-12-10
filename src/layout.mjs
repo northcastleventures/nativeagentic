@@ -94,6 +94,52 @@ const menuScript = `<script>
 })();
 </script>`;
 
+// Google Analytics 4 behind a consent banner, on production builds only (VERCEL_ENV is Vercel's own; a local or CI build leaves it unset and
+// carries neither). Nothing loads and no cookie is set until the visitor accepts; Decline loads nothing; the choice is kept in this browser.
+// The loader is added by the inline script, not by a <script src> tag, and scripts/check-dist.mjs allows this exact snippet and nothing else.
+export const consentKey = "nativeagentic-analytics-consent";
+export const analyticsSnippet = (id) => `<section class="consent-banner" data-consent-banner aria-labelledby="consent-title" hidden>
+  <p class="t-ui consent-text" id="consent-title">May we use Google Analytics cookies? They are for marketing only: they show us which pages people read.</p>
+  <div class="consent-actions">
+    <button type="button" class="button button-primary" data-consent="granted">Accept</button>
+    <button type="button" class="button button-primary" data-consent="denied">Decline</button>
+  </div>
+</section>
+<script>
+(() => {
+  const banner = document.querySelector("[data-consent-banner]");
+  const key = "${consentKey}";
+  const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const write = (value) => { try { localStorage.setItem(key, value); } catch {} };
+  const load = () => {
+    if (document.getElementById("ga4-loader")) return;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", "${esc(id)}");
+    const loader = document.createElement("script");
+    loader.id = "ga4-loader";
+    loader.async = true;
+    loader.src = "https://www.googletagmanager.com/gtag/js?id=${esc(id)}";
+    document.head.append(loader);
+  };
+  if (!banner) return;
+  const choice = read();
+  if (choice === "granted") load();
+  else if (choice !== "denied") banner.hidden = false;
+  banner.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-consent]");
+    if (!button) return;
+    const value = button.dataset.consent === "granted" ? "granted" : "denied";
+    write(value);
+    banner.hidden = true;
+    if (value === "granted") load();
+  });
+})();
+</script>`;
+
+const analytics = () => (process.env.VERCEL_ENV === "production" && site.gaMeasurementId ? analyticsSnippet(site.gaMeasurementId) : "");
+
 export const page = ({ path, title, description, active, body, scripts = "", meta }) => `<!doctype html>
 <html lang="en">
 <head>
@@ -118,6 +164,7 @@ ${body}
 ${footer(meta)}
 ${menuScript}
 ${scripts}
+${analytics()}
 </body>
 </html>
 `;
