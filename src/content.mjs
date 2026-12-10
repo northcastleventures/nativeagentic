@@ -205,6 +205,54 @@ export const briefPage = {
   noRecord: "No ledger record yet",
 };
 
+// Cycle report (/ledger/cycles/<cycle>): fixed copy from design/pages/cycle-report/copy.md
+// (Figma "Pages: Cycle report", 137:4354, exported 2026-11-30). Values come from the ledger.
+export const cycleReportPage = {
+  breadcrumb: { label: "Ledger", href: "/ledger" },
+  crumb: "Cycle",
+  title: (cycle) => `Cycle ${cycle} report`,
+  description: (cycle) => `Report for ledger cycle ${cycle}: briefs, reviewers, metered cost and reconciliation, read from the cycle's ledger file.`,
+  factsCaption: "Cycle facts",
+  facts: {
+    phase: "Phase",
+    briefs: "Briefs",
+    pool: "Pool set by the steward",
+    carriedIn: "Reservations carried in",
+    poolNet: "Pool after carried reservations",
+    carriedOut: "Reservations carried out",
+    maintenance: "Maintenance share",
+    cost: "Total metered cost",
+    reconciliation: "Reconciliation",
+  },
+  phase0Note: "In Phase 0 the steward selects every brief and one committed reviewer approves each result.",
+  maintenanceOff: "Off in Phase 0",
+  reconciled: "Reconciled to provider usage",
+  notReconciled: "Not reconciled",
+  notReconciledLine: "Not yet matched to the provider's invoice.",
+  sections: { briefs: "Briefs", reviewers: "Reviewers", values: "Value recorded for earlier merged briefs", releases: "Releases published" },
+  briefsCaption: "Briefs",
+  briefsColumns: ["Brief", "Title", "State at close", "Reviewer", "Metered cost (USD)", "Pull request"],
+  carriedTo: "carried to",
+  carriedNote: "Carried: the brief was still open when the cycle closed. Its unspent budget is the first claim on the next cycle's pool. A brief carries at most twice.",
+  reviewersCaption: "Reviewers",
+  reviewersColumns: ["Reviewer", "Capacity declared", "Briefs committed", "Reviews recorded", "Released or replaced", "Review hours"],
+  valuesCaption: "Value records",
+  valuesColumns: ["Brief", "Measure", "Value", "Source"],
+  valuesOff: "None this cycle. Value records are off until a policy record switches them on.",
+  releasesCaption: "Releases",
+  releasesColumns: ["Release", "Brief", "Published (UTC)", "Released by", "Provenance"],
+  noneThisCycle: "None this cycle.",
+  sourceCallout: {
+    heading: "Source of figures",
+    body: "Every figure on this page is read from this cycle's ledger file. Nothing is entered by hand.",
+  },
+  // copy.md's empty text for review hours, also shown for any other field the ledger has no value for.
+  notRecorded: "Not recorded",
+  // The design's text for a reviewer with nothing released or replaced; also read out for an empty cell.
+  none: "None",
+  reportLink: (cycle) => `Cycle ${cycle} report`,
+};
+
 export const notFound = {
   title: "Page not found",
   body: "This page does not exist.",

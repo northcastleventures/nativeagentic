@@ -238,6 +238,17 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 .ledger-table tr.data-row td { background: var(--na-surface-panel); padding: var(--na-space-12); }
 .data-row .t-label { display: block; }
 
+/* Cycle report (Figma Cycle report / Desktop 137:4355, Cycle report / Phone 137:4496). Status is
+   a word in a neutral chip; the accent stays the record's. */
+.cycle-report-link { margin-top: calc(var(--na-space-16) * -1); }
+.report-facts .facts { grid-template-columns: 200px minmax(0, 1fr); }
+.report-facts dt { align-self: start; }
+.fact-note { display: block; margin-top: var(--na-space-4); }
+.report-title { display: flex; flex-direction: column; gap: var(--na-space-4); }
+.report-table { align-self: stretch; min-width: 0; }
+.report-table td:first-child { white-space: nowrap; }
+.report-table .link-mono, .report-table .fact-actor .t-mono-small { overflow-wrap: anywhere; }
+
 /* Between the phone and desktop frames (768 to 1247): the same two columns, narrowed to fit,
    with a side gutter; spec tables take the reading column's width and scroll inside it, so the
    page itself never scrolls sideways. */
@@ -327,6 +338,14 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
   .runs-table td.num { text-align: left; }
   .ledger-table tr.data-row { display: block; background: var(--na-surface-panel); }
   .ledger-table tr.data-row td { padding: 0; }
+
+  /* Cycle report on phones: facts stack label over value, tables stack as cards (as spec tables
+     do), 44px targets for the brief, record and pull request links. */
+  .page-report .title-block > .margin-col:empty { display: none; }
+  .report-table .link-mono, .report-facts .link-mono { display: inline-flex; align-items: center; min-height: 44px; }
+  .report-table td.num { text-align: left; }
+  .report-table .empty-row td::before { content: none; }
+  .report-table .empty-row td:first-child { font: 400 16px/1.55 var(--na-font-serif); color: var(--na-text-primary); }
 }
 
 /* 404 (Figma 404 / Desktop 132:552, 404 / Phone 132:727): one centred block, links stacked, 44 px targets. */

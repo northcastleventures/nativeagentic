@@ -1,6 +1,6 @@
 // Home and Ledger page bodies (Figma: home / Desktop 59:10, home / Phone 62:549,
 // ledger / Desktop 77:526, ledger / Phone 79:526).
-import { home, ledgerPage } from "./content.mjs";
+import { cycleReportPage, home, ledgerPage } from "./content.mjs";
 import { esc, externalLink, sampleChip, sectionHeading } from "./layout.mjs";
 import { actorBadge, cycleSummary, ledgerTable, renderCycle } from "./ledger.mjs";
 
@@ -72,7 +72,9 @@ ${sectionHeading(home.commons.number, home.commons.heading, "commons")}
 </section>`;
 }
 
-export function ledgerBody({ cycles, asOf }) {
+// `reports`: the cycles the build writes a report page for (/ledger/cycles/<cycle>); each
+// of their summaries links to it.
+export function ledgerBody({ cycles, asOf, reports = [] }) {
   const p = ledgerPage;
   const ex = p.example;
   const none = cycles.length === 0;
@@ -84,7 +86,9 @@ export function ledgerBody({ cycles, asOf }) {
       <p class="t-body-small text-secondary">${esc(p.empty.body)}</p>
     </div>`
     : "";
-  const cycleBlocks = none ? "" : cycles.map((c) => renderCycle(c, ++table, cycles)).join("\n");
+  const cycleBlocks = none ? "" : cycles.map((c) =>
+        renderCycle(c, ++table, cycles, reports.includes(c.cycle) ? { reportHref: `/ledger/cycles/${c.cycle}`, reportLabel: cycleReportPage.reportLink(c.cycle) } : {}),
+      ).join("\n");
   const sampleRows = ex.rows.map((r) => ({ ...r, anchor: `sample-${r.seq}`, priorAnchor: ex.rows.some((x) => x.seq === r.prior) ? `sample-${r.prior}` : "" }));
 
   return `

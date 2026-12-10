@@ -6,7 +6,9 @@
 // Pages: / (home), /specification/brief and /specification/ledger (rendered from
 // specs/*.md at build time), /ledger (rendered from ledger/*.jsonl), and
 // /ledger/briefs/<id>, one per brief file in briefs/ (src/brief-page.mjs; state and
-// costs from the ledger through lib/ledger.mjs). Fonts are
+// costs from the ledger through lib/ledger.mjs), and /ledger/cycles/<cycle>, one report per
+// cycle whose file holds a cycle_closed record (lib/cycle-report.mjs, src/cycle-report.mjs;
+// noindex, so not in the sitemap). Fonts are
 // copied from the @fontsource packages with their OFL licence files. No network;
 // one environment variable, Vercel's VERCEL_ENV: a production build adds the GA4 snippet (src/layout.mjs).
 import { execFileSync } from "node:child_process";
@@ -14,13 +16,15 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { BRIEF_ID, parseBrief, validateBriefShape } from "../lib/brief.mjs";
+import { closedCycles, cycleReport } from "../lib/cycle-report.mjs";
 import { readLedger, replay } from "../lib/ledger.mjs";
 import { briefBody, briefView } from "../src/brief-page.mjs";
+import { cycleReportBody } from "../src/cycle-report.mjs";
 import { page } from "../src/layout.mjs";
-import { cyclesFromLedger, readCycles } from "../src/ledger.mjs";
+import { cyclesFromLedger, readCycles, realCycleSummary } from "../src/ledger.mjs";
 import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
 import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
-import { home, ledgerPage, notFound, site } from "../src/content.mjs";
+import { cycleReportPage, home, ledgerPage, notFound, site } from "../src/content.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const arg = (name, fallback) => {
@@ -82,6 +86,9 @@ for (const [file, spec] of Object.entries(specs)) {
   });
 }
 const cycles = readCycles(ledgerDir);
+const ledger = readLedger(ledgerDir);
+// Cycle reports: one per cycle with a cycle_closed record in its own file.
+const reportCycles = closedCycles(ledger.entries).filter((cycle) => cycles.some((c) => c.cycle === cycle));
 pages.push({
   file: "ledger.html",
   path: "/ledger",
@@ -90,22 +97,23 @@ pages.push({
     title: "Ledger · Native Agentic",
     description: ledgerPage.description,
     active: "ledger",
-    body: `<div class="page-ledger">${ledgerBody({ cycles, asOf: gitDate("ledger") })}</div>`,
+    body: `<div class="page-ledger">${ledgerBody({ cycles, asOf: gitDate("ledger"), reports: reportCycles })}</div>`,
     scripts: copyScript,
     meta,
   }),
 });
 // Brief pages: one per brief file (briefs/<id>.md). A file that breaks the format stops the build.
-const ledger = readLedger(ledgerDir);
 const ledgerState = replay(ledger.entries);
 const ledgerCycles = cyclesFromLedger(ledger);
 const briefFiles = existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => BRIEF_ID.test(n.replace(/\.md$/, "")) && n.endsWith(".md")).sort() : [];
+const briefTitles = {};
 for (const name of briefFiles) {
   const parsed = parseBrief(readFileSync(join(briefsDir, name), "utf8"), { path: name });
   const problems = validateBriefShape(parsed, { fundersAllowed: true });
   if (problems.length) throw new Error(`build: ${name}: ${problems.map((p) => p.message).join("; ")}`);
   if (parsed.frontMatter.id !== name.replace(/\.md$/, "")) throw new Error(`build: ${name}: the file name must be ${parsed.frontMatter.id}.md`);
   const view = briefView({ parsed, state: ledgerState, cycles: ledgerCycles });
+  briefTitles[view.id] = view.title;
   const route = `/ledger/briefs/${view.id}`;
   pages.push({
     file: `${route.slice(1)}.html`,
@@ -118,6 +126,30 @@ for (const name of briefFiles) {
       body: `<div class="page-ledger page-brief">${briefBody(view)}</div>`,
       scripts: copyScript,
       meta,
+    }),
+  });
+}
+// Cycle reports. Brief ids link to /ledger/briefs/<id> only where the loop above wrote that page.
+for (const cycle of reportCycles) {
+  const report = cycleReport(ledger.entries, cycle);
+  if (!report) continue;
+  const route = `/ledger/cycles/${cycle}`;
+  pages.push({
+    file: `${route.slice(1)}.html`,
+    path: route,
+    noindex: true,
+    html: page({
+      path: route,
+      title: `${cycleReportPage.title(cycle)} · Native Agentic`,
+      description: cycleReportPage.description(cycle),
+      active: "ledger",
+      body: `<div class="page-ledger page-report">${cycleReportBody(report, {
+        summary: realCycleSummary(cycles.find((c) => c.cycle === cycle), cycles),
+        titles: briefTitles,
+        briefPages: Object.keys(briefTitles),
+      })}</div>`,
+      meta,
+      noindex: true,
     }),
   });
 }
@@ -159,14 +191,15 @@ write(
 );
 
 // robots.txt and sitemap.xml: every page but the 404 is open to search engines (Parham, 2026-12-10).
-// The sitemap lists the pages that carry a canonical link, at the served host (site.origin).
+// The sitemap lists the pages that carry a canonical link, at the served host (site.origin):
+// not the 404 and not the cycle reports, which carry noindex.
 write("robots.txt", `${readFileSync(join(root, "public/robots.txt"), "utf8").trimEnd()}\nSitemap: ${site.origin}/sitemap.xml\n`);
 write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
-    .filter((p) => p.path)
+    .filter((p) => p.path && !p.noindex)
     .map((p) => `  <url><loc>${site.origin}${p.path === "/" ? "/" : p.path}</loc></url>`)
     .join("\n")}\n</urlset>\n`,
 );
 
-console.log(`build: ${pages.length} pages (${briefFiles.length} brief page(s)), ${cycles.length} ledger cycle file(s) -> ${out}`);
+console.log(`build: ${pages.length} pages (${briefFiles.length} brief page(s), ${reportCycles.length} cycle report(s)), ${cycles.length} ledger cycle file(s) -> ${out}`);
