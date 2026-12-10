@@ -7,7 +7,7 @@
 export const site = {
   name: "Native Agentic",
   lockup: "NativeAgentic",
-  origin: "https://nativeagentic.com",
+  origin: "https://www.nativeagentic.com", // the served host: nativeagentic.com redirects here
   // Google Analytics 4: the NCV Ventures property's one shared web stream, which every Ventures site sends to and which tells them apart
   // by hostname (Parham, in chat, 2026-12-10; ncv-ecosystem governance/ANALYTICS_ROLLOUT.md). Public by design. Loaded on production
   // builds only (Vercel's VERCEL_ENV), behind a consent banner (src/layout.mjs): nothing loads until the visitor accepts. No other analytics.

@@ -140,13 +140,12 @@ export const analyticsSnippet = (id) => `<section class="consent-banner" data-co
 
 const analytics = () => (process.env.VERCEL_ENV === "production" && site.gaMeasurementId ? analyticsSnippet(site.gaMeasurementId) : "");
 
-export const page = ({ path, title, description, active, body, scripts = "", meta }) => `<!doctype html>
+export const page = ({ path, title, description, active, body, scripts = "", meta, noindex = false }) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>${esc(title)}</title>
+${noindex ? '<meta name="robots" content="noindex">\n' : `<link rel="canonical" href="${esc(site.origin + path)}">\n`}<title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">

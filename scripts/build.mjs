@@ -15,7 +15,7 @@ import { page } from "../src/layout.mjs";
 import { readCycles } from "../src/ledger.mjs";
 import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
 import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
-import { home, ledgerPage, notFound } from "../src/content.mjs";
+import { home, ledgerPage, notFound, site } from "../src/content.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const arg = (name, fallback) => {
@@ -57,12 +57,14 @@ const meta = {
 const pages = [];
 pages.push({
   file: "index.html",
+  path: "/",
   html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody(), meta }),
 });
 for (const [file, spec] of Object.entries(specs)) {
   const { route } = specPages[file];
   pages.push({
     file: `${route.slice(1)}.html`,
+    path: route,
     html: page({
       path: route,
       title: `${spec.title} · Native Agentic`,
@@ -76,6 +78,7 @@ for (const [file, spec] of Object.entries(specs)) {
 const cycles = readCycles(ledgerDir);
 pages.push({
   file: "ledger.html",
+  path: "/ledger",
   html: page({
     path: "/ledger",
     title: "Ledger · Native Agentic",
@@ -95,6 +98,7 @@ pages.push({
     active: "",
     body: `<section class="not-found"><h1 class="t-h1">${notFound.title}</h1><p class="t-body">${notFound.body}</p><ul class="not-found-links">${notFound.links.map((l) => `<li><a class="link link-body" href="${l.href}">${l.label}</a></li>`).join("")}</ul></section>`,
     meta,
+    noindex: true,
   }),
 });
 for (const p of pages) write(p.file, p.html);
@@ -122,7 +126,15 @@ write(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="4" fill="${tokens["surface-default"].value}"/><rect x="13" y="6" width="6" height="20" fill="${tokens["brand-orange"].value}"/></svg>\n`,
 );
 
-// robots.txt: disallow everything until Parham lifts noindex.
-copyFileSync(join(root, "public/robots.txt"), join(out, "robots.txt"));
+// robots.txt and sitemap.xml: every page but the 404 is open to search engines (Parham, 2026-12-10).
+// The sitemap lists the pages that carry a canonical link, at the served host (site.origin).
+write("robots.txt", `${readFileSync(join(root, "public/robots.txt"), "utf8").trimEnd()}\nSitemap: ${site.origin}/sitemap.xml\n`);
+write(
+  "sitemap.xml",
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages
+    .filter((p) => p.path)
+    .map((p) => `  <url><loc>${site.origin}${p.path === "/" ? "/" : p.path}</loc></url>`)
+    .join("\n")}\n</urlset>\n`,
+);
 
 console.log(`build: ${pages.length} pages, ${cycles.length} ledger cycle file(s) -> ${out}`);
