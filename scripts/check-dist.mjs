@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Checks the built site in dist/ (run `pnpm build` first):
 // - every page exists, has one <h1>, a title, a description and Open Graph tags; every page but the
-//   404 and the cycle reports carries a canonical link at the served host and no noindex, and the
-//   404 and each cycle report (/ledger/cycles/<cycle>) carry noindex and no canonical link;
+//   404 (cycle reports at /ledger/cycles/<cycle> included) carries a canonical link at the served
+//   host and no noindex, and the 404 carries noindex and no canonical link;
 // - robots.txt allows crawling and names the sitemap; sitemap.xml lists exactly the canonical URLs;
 // - vercel.json sends no X-Robots-Tag;
 // - no third-party script, stylesheet or font (but for the Ventures stream's GA4 snippet on a production
@@ -66,7 +66,7 @@ const reportLinks = new Set([
   ...ledgerEntries.map((e) => e.record?.release?.provenance).filter((v) => typeof v === "string"),
   ...ledgerEntries.map((e) => (e.record?.event === "value_recorded" ? e.record.value_source : null)).filter((v) => typeof v === "string"),
 ]);
-// One report per cycle whose file holds a cycle_closed record (scripts/build.mjs); they carry noindex.
+// One report per cycle whose file holds a cycle_closed record (scripts/build.mjs); they are indexed like the other pages.
 const reportFiles = new Set(closedCycles(ledgerEntries).map((cycle) => `ledger/cycles/${cycle}.html`));
 for (const file of reportFiles) expected[file] = `Cycle ${file.slice(14, -5)} report`;
 const isReportFile = (file) => file.startsWith("ledger/cycles/");
@@ -137,12 +137,11 @@ for (const [file, html] of pages) {
   const where = `dist/${file}`;
   const noindex = html.includes('<meta name="robots" content="noindex">');
   const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
-  if (file === "404.html" || isReportFile(file)) {
-    const what = file === "404.html" ? "the 404 page" : "a cycle report";
-    if (!noindex) fail(`${where}: ${what} must carry noindex.`);
-    if (canonical) fail(`${where}: ${what} must not carry a canonical link.`);
+  if (file === "404.html") {
+    if (!noindex) fail(`${where}: the 404 page must carry noindex.`);
+    if (canonical) fail(`${where}: the 404 page must not carry a canonical link.`);
   } else {
-    if (noindex) fail(`${where}: carries noindex; only the 404 page and the cycle reports may.`);
+    if (noindex) fail(`${where}: carries noindex; only the 404 page may.`);
     const path = file === "index.html" ? "/" : `/${file.replace(/\.html$/, "")}`;
     if (canonical !== site.origin + path) fail(`${where}: canonical link is ${canonical ?? "missing"}, expected ${site.origin + path}.`);
     else canonicals.add(canonical);
@@ -192,4 +191,4 @@ if (errors.length) {
   console.error(errors.map((e) => `check-dist: ${e}`).join("\n"));
   process.exit(1);
 }
-console.log(`check-dist: clean (${pages.size} pages, ${reportFiles.size} cycle report(s), canonical links and sitemap agree, 404 and cycle reports noindex, no third-party assets, links and fragments resolve)`);
+console.log(`check-dist: clean (${pages.size} pages, ${reportFiles.size} cycle report(s), canonical links and sitemap agree, only the 404 noindex, no third-party assets, links and fragments resolve)`);

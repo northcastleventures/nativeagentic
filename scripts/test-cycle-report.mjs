@@ -3,11 +3,11 @@
 // scripts/fixtures/cycle-report (one closed cycle, 2027-01, and the start of the next, 2027-02,
 // written with lib/ledger.mjs) and checks the cycle report pages (/ledger/cycles/<cycle>):
 // - the closed cycle gets a report with its own title, description, Open Graph tags and
-//   noindex, showing every figure test/cycle-report.test.mjs works out by hand;
+//   canonical link, showing every figure test/cycle-report.test.mjs works out by hand;
 // - brief ids link to /ledger/briefs/<id> only where the build wrote that page;
 // - the open cycle gets no report, and the Ledger page links the closed cycle's summary
 //   to its report and no other;
-// - the sitemap does not list the report (it carries noindex).
+// - the sitemap lists the report (cycle reports are indexed like the other pages).
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,18 +49,19 @@ const expect = (html, where, texts) => {
 if (openReport) errors.push("the open cycle 2027-02 has a report page.");
 if (!ledgerHtml.includes('href="/ledger/cycles/2027-01"')) errors.push("the Ledger page does not link cycle 2027-01 to its report.");
 if (ledgerHtml.includes("/ledger/cycles/2027-02")) errors.push("the Ledger page links the open cycle 2027-02 to a report.");
-if (sitemap.includes("/ledger/cycles/")) errors.push("sitemap.xml lists a cycle report, which carries noindex.");
+if (!sitemap.includes("<loc>https://www.nativeagentic.com/ledger/cycles/2027-01</loc>")) errors.push("sitemap.xml does not list the cycle 2027-01 report.");
+if (sitemap.includes("/ledger/cycles/2027-02")) errors.push("sitemap.xml lists the open cycle 2027-02.");
 
 // Head.
 expect(report, "head", [
   "<title>Cycle 2027-01 report · Native Agentic</title>",
-  '<meta name="robots" content="noindex">',
+  '<link rel="canonical" href="https://www.nativeagentic.com/ledger/cycles/2027-01">',
   '<meta name="description" content="Report for ledger cycle 2027-01',
   '<meta property="og:title" content="Cycle 2027-01 report · Native Agentic">',
   '<meta property="og:url" content="https://www.nativeagentic.com/ledger/cycles/2027-01">',
   '<meta property="og:type" content="website">',
 ]);
-if (report.includes('rel="canonical"')) errors.push("head: the report carries a canonical link next to noindex.");
+if (report.includes('<meta name="robots" content="noindex">')) errors.push("head: the report carries noindex.");
 
 // Title, summary and facts.
 expect(report, "title block", [

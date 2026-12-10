@@ -8,7 +8,7 @@
 // /ledger/briefs/<id>, one per brief file in briefs/ (src/brief-page.mjs; state and
 // costs from the ledger through lib/ledger.mjs), and /ledger/cycles/<cycle>, one report per
 // cycle whose file holds a cycle_closed record (lib/cycle-report.mjs, src/cycle-report.mjs;
-// noindex, so not in the sitemap). Fonts are
+// indexed and in the sitemap like the other pages). Fonts are
 // copied from the @fontsource packages with their OFL licence files. No network;
 // one environment variable, Vercel's VERCEL_ENV: a production build adds the GA4 snippet (src/layout.mjs).
 import { execFileSync } from "node:child_process";
@@ -137,7 +137,6 @@ for (const cycle of reportCycles) {
   pages.push({
     file: `${route.slice(1)}.html`,
     path: route,
-    noindex: true,
     html: page({
       path: route,
       title: `${cycleReportPage.title(cycle)} · Native Agentic`,
@@ -149,7 +148,6 @@ for (const cycle of reportCycles) {
         briefPages: Object.keys(briefTitles),
       })}</div>`,
       meta,
-      noindex: true,
     }),
   });
 }
@@ -192,7 +190,7 @@ write(
 
 // robots.txt and sitemap.xml: every page but the 404 is open to search engines (Parham, 2026-12-10).
 // The sitemap lists the pages that carry a canonical link, at the served host (site.origin):
-// not the 404 and not the cycle reports, which carry noindex.
+// every page but the 404, which carries noindex.
 write("robots.txt", `${readFileSync(join(root, "public/robots.txt"), "utf8").trimEnd()}\nSitemap: ${site.origin}/sitemap.xml\n`);
 write(
   "sitemap.xml",
