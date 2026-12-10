@@ -1,0 +1,26 @@
+{
+  "name": "@nativeagentic/wording-check",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The controlled-wording check for nativeagentic.com: banned words, the disclosure lines, the one-word lockup spelling and placeholder text.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./src/check.mjs",
+    "./rules": "./src/rules.mjs"
+  },
+  "bin": {
+    "wording-check": "./bin/wording-check.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}
