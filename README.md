@@ -10,7 +10,7 @@ Native Agentic is a planned company, not yet formed. Inquiries route to North Ca
 - **`briefs/`**: one Markdown file per brief, `briefs/<id>.md` (brief spec, section 3; format in `briefs/README.md`).
 - **`ledger/`**: one JSON Lines file per cycle, named `YYYY-MM.jsonl` (ledger spec, section 1; format and how to add a record in `ledger/README.md`). It is empty until the first cycle opens; the Ledger page then says "No cycle has opened yet". Each file added here is rendered on the next build.
 - **Brief pages**: the build writes `/ledger/briefs/<id>` for each file in `briefs/` (`src/brief-page.mjs`, from `design/pages/brief`): title, scope and prompt from the brief file; state, reviewer, budget, runs, costs and pull requests from the ledger.
-- **Cycle reports**: the build writes `/ledger/cycles/<cycle>` for each cycle whose file holds a `cycle_closed` record (ledger spec, section 7; `lib/cycle-report.mjs` computes the figures, `src/cycle-report.mjs` renders them, from `design/pages/cycle-report`), and the Ledger page links that cycle's summary to it. Reports carry noindex and are not in the sitemap.
+- **Cycle reports**: the build writes `/ledger/cycles/<cycle>` for each cycle whose file holds a `cycle_closed` record (ledger spec, section 7; `lib/cycle-report.mjs` computes the figures, `src/cycle-report.mjs` renders them, from `design/pages/cycle-report`), and the Ledger page links that cycle's summary to it. Reports are indexed and listed in the sitemap, like the other pages.
 - **`lib/`**: the shared code for briefs and the ledger: reading cycle files, the hash chain, replaying records into each brief's state (`ledger.mjs`), parsing brief files and the prompt hash (`brief.mjs`), and reading `MAINTAINERS` (`maintainers.mjs`).
 - **`runner/`**: the commons runner, which runs a selected brief and opens the pull request from the agent's patch, and the `ledger` and `reconcile` commands. Operator guide in `runner/README.md`.
 - **`MAINTAINERS`**: who may review and merge briefs here, and the Phase 0 roles.
@@ -39,7 +39,7 @@ pnpm check          # everything CI runs
 | `tokens:check` | `tokens.css` is stale, a colour is typed outside it, a CSS variable is undefined, or a text pair is below 4.5:1 |
 | `check:specs` | a specification no longer matches the blob hash in `specs/HISTORY.md` |
 | `build` | a page cannot be rendered |
-| `check:dist` | a page lacks a title, Open Graph tags, its canonical link or the footer facts; a page but the 404 and the cycle reports carries noindex, or one of those lacks it; a closed cycle has no report, or an open one has one; `robots.txt` disallows anything or does not name the sitemap; `sitemap.xml` does not list exactly the canonical URLs; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
+| `check:dist` | a page lacks a title, Open Graph tags, its canonical link or the footer facts; a page but the 404 carries noindex, or the 404 lacks it; a closed cycle has no report, or an open one has one; `robots.txt` disallows anything or does not name the sitemap; `sitemap.xml` does not list exactly the canonical URLs; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
 | `check:copy` | a banned word, "LLC" after Native Agentic, a page naming Native Agentic without the planned-company line, TruCast without its related-party line, the one-word lockup spelling outside the lockup, or placeholder text |
 | `test:ledger` | the Ledger page does not render an empty ledger or a cycle file (synthetic fixture in `scripts/fixtures/ledger`) |
 | `test:brief` | a brief page (`/ledger/briefs/<id>`) does not render a brief with no ledger records, or one with records, its runs and costs, its approved prompt hash and its carried reservation (synthetic fixture in `scripts/fixtures/brief`) |
@@ -59,7 +59,7 @@ After changing `tokens/tokens.json` or `tokens/site.json`, run `pnpm tokens`.
 
 ## Deploy
 
-The Vercel project `nativeagentic` builds `main` with `vercel.json`: `pnpm install --frozen-lockfile`, `pnpm build`, output `dist/`, clean URLs, no environment variables. Parham opened the site to search engines on 2026-12-10: each page but the 404 carries a canonical link at `https://www.nativeagentic.com`, `robots.txt` allows crawling and names `sitemap.xml`, and only the 404 page carries noindex. The cycle reports (`/ledger/cycles/<cycle>`) were added later with noindex and no canonical link, as their brief asked. Merging and deploying are Parham's decisions.
+The Vercel project `nativeagentic` builds `main` with `vercel.json`: `pnpm install --frozen-lockfile`, `pnpm build`, output `dist/`, clean URLs, no environment variables. Parham opened the site to search engines on 2026-12-10: each page but the 404 carries a canonical link at `https://www.nativeagentic.com`, `robots.txt` allows crawling and names `sitemap.xml`, and only the 404 page carries noindex. The cycle reports (`/ledger/cycles/<cycle>`) are indexed the same way (Parham, 2026-12-10), though their brief asked for noindex. Merging and deploying are Parham's decisions.
 
 ## Licence
 
