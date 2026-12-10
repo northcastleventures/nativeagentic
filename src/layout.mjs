@@ -35,10 +35,11 @@ export const externalLink = (href, label, className = "link") =>
 export const sampleChip = (surface = "page") =>
   `<span class="chip chip-sample chip-${surface}">${icons.hatch}<span>Sample data</span></span>`;
 
-export const sectionHeading = (number, title, id, { tag = "h2", margin = "" } = {}) => `
+// `accent: false` drops the orange bar where a page keeps orange for the record alone (brief page).
+export const sectionHeading = (number, title, id, { tag = "h2", margin = "", accent = true } = {}) => `
 <div class="section-heading">
   <div class="margin-col"><span class="section-number">${esc(number)}</span>${margin}</div>
-  <div class="heading-row"><span class="accent-bar" aria-hidden="true"></span><${tag} id="${esc(id)}">${esc(title)}</${tag}></div>
+  <div class="heading-row">${accent ? '<span class="accent-bar" aria-hidden="true"></span>' : ""}<${tag} id="${esc(id)}">${esc(title)}</${tag}></div>
 </div>`;
 
 const header = (active) => `

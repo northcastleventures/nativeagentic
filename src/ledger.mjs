@@ -28,11 +28,22 @@ export function readCycles(dir) {
     });
 }
 
-const money = (value) => {
+// readLedger (lib/ledger.mjs) output in readCycles' shape, oldest file first, so pages built
+// from lib/ledger.mjs render rows with the same functions as the Ledger page. Lines that
+// are not JSON objects are left out (check:ledger reports them).
+export function cyclesFromLedger(ledger) {
+  return ledger.files.map((file) => ({
+    name: file.name,
+    cycle: file.cycle,
+    records: file.lines.filter((l) => l.record).map((l) => ({ record: l.record, line: l.text, seq: l.lineNo, hash: l.hash })),
+  }));
+}
+
+export const money = (value) => {
   const n = typeof value === "number" ? value : Number.parseFloat(value);
   return Number.isFinite(n) ? n.toFixed(2) : null;
 };
-const fmtTime = (at) => (typeof at === "string" ? at.replace("T", " ").replace(/\.\d+Z$/, "Z") : "");
+export const fmtTime = (at) => (typeof at === "string" ? at.replace("T", " ").replace(/\.\d+Z$/, "Z") : "");
 
 export const actorBadge = ({ kind, forRole, compact = true, surface = "page" }) => {
   const size = compact ? "badge-compact" : "badge-default";
@@ -45,11 +56,15 @@ export const actorBadge = ({ kind, forRole, compact = true, surface = "page" }) 
 
 const headerCells = ["Seq", "Time (UTC)", "Actor", "On whose authority", "Action", "Subject", "Cost (USD)", "Hash", "Prior"];
 
-export function ledgerTable({ number, caption, rows, sample }) {
-  const body = rows
-    .map(
-      (row) => `<tr id="${esc(row.anchor)}" class="actor-${row.actor}${row.correction ? " is-correction" : ""}">
-  <td data-label="Seq" class="t-mono-small text-secondary">${esc(row.seq)}</td>
+// One ledger row (and, when the row carries `data`, its "Data" line). The Ledger page and
+// the brief page both render records through this function, so their rows cannot drift.
+// `seqHref` links the Seq cell to the record's row on /ledger; `priorHref` overrides the
+// in-page link to the prior row (the brief page links to /ledger instead).
+export function ledgerRow(row, { sample = false } = {}) {
+  const priorHref = row.priorHref ?? (row.priorAnchor ? `#${row.priorAnchor}` : null);
+  const seq = row.seqHref ? `<a class="link link-mono" href="${esc(row.seqHref)}">${esc(row.seq)}</a>` : esc(row.seq);
+  const tr = `<tr id="${esc(row.anchor)}" class="actor-${row.actor}${row.correction ? " is-correction" : ""}">
+  <td data-label="Seq" class="t-mono-small text-secondary">${seq}</td>
   <td data-label="Time (UTC)" class="t-mono-small">${esc(row.time)}</td>
   <td data-label="Actor"><span class="actor-cell">${actorBadge({ kind: row.actor, forRole: row.forRole })}<span class="t-mono-small">${esc(row.id)}</span></span></td>
   <td data-label="On whose authority" class="t-ui">${esc(row.authority)}</td>
@@ -57,10 +72,15 @@ export function ledgerTable({ number, caption, rows, sample }) {
   <td data-label="Subject" class="t-ui">${row.subject ? `<span class="subject">${esc(row.subject)}</span>` : ""}</td>
   <td data-label="Cost (USD)" class="t-mono-small num">${esc(row.cost ?? "")}</td>
   <td data-label="Hash" class="t-mono-small"><span class="hash-cell"><span>${esc(row.hash)}</span><button type="button" class="copy-button" data-copy="${esc(row.fullHash ?? row.hash)}" aria-label="Copy hash ${esc(row.hash)}">${icons.copy}</button></span></td>
-  <td data-label="Prior" class="t-mono-small">${row.prior ? (row.priorAnchor ? `<a class="link link-mono" href="#${esc(row.priorAnchor)}">#${esc(row.prior)}</a>` : `<span>#${esc(row.prior)}</span>`) : ""}${sample ? `<span class="row-sample" role="img" aria-label="Sample data">${icons.hatch}</span>` : ""}</td>
-</tr>`,
-    )
-    .join("\n");
+  <td data-label="Prior" class="t-mono-small">${row.prior ? (priorHref ? `<a class="link link-mono" href="${esc(priorHref)}">#${esc(row.prior)}</a>` : `<span>#${esc(row.prior)}</span>`) : ""}${sample ? `<span class="row-sample" role="img" aria-label="Sample data">${icons.hatch}</span>` : ""}</td>
+</tr>`;
+  if (!row.data) return tr;
+  return `${tr}
+<tr class="data-row"><td colspan="${headerCells.length}"><span class="t-label">Data</span> <span class="t-mono-small">${esc(row.data)}</span></td></tr>`;
+}
+
+export function ledgerTable({ number, caption, rows, sample }) {
+  const body = rows.map((row) => ledgerRow(row, { sample })).join("\n");
   return `<figure class="ledger-table">
 <figcaption><span class="t-mono-small text-secondary">Table ${esc(number)}</span> <span class="t-ui-strong">${esc(caption)}</span>${sample ? sampleChipInline() : ""}</figcaption>
 <div class="table-scroll"><table>
@@ -106,19 +126,25 @@ export function roleOfPerson(handle, brief, beforeSeq, cycle, allCycles = []) {
   return selection ? selection.record.actor.role : null;
 }
 
-// A real cycle file, rendered with the same components as the sample.
-export function renderCycle(cycle, tableNumber, allCycles = []) {
-  const { records } = cycle;
-  const rows = records.map(({ record, seq, hash }) => {
+// The rows of one real cycle file, as the Ledger page shows them. `linkBase` is "" on the
+// Ledger page (links stay on the page) and "/ledger" elsewhere: each row's Seq then links
+// to the record's row on the Ledger page, and Prior to the prior row there. Each row keeps
+// its `record` so a caller can pick a brief's rows.
+export function cycleRows(cycle, allCycles = [], { linkBase = "" } = {}) {
+  return cycle.records.map(({ record, seq, hash }) => {
     const actor = record.actor ?? {};
     const kind = actor.kind === "agent" ? "agent" : "person";
     const forRole = kind === "agent" && actor.on_behalf_of ? (roleOfPerson(actor.on_behalf_of, record.brief, seq, cycle, allCycles) || NO_ROLE) : null;
     const authority = kind === "agent" ? (forRole ? `Person: ${forRole}` : `Rule: ${actor.role ?? ""}`) : `Own role: ${actor.role ?? ""}`;
     const correction = record.event === "correction";
     const cost = money(record.cost_usd);
+    const anchor = `${cycle.cycle}-${seq}`;
+    const priorAnchor = seq > 1 ? `${cycle.cycle}-${seq - 1}` : null;
     return {
-      anchor: `${cycle.cycle}-${seq}`,
+      record,
+      anchor,
       seq: String(seq),
+      seqHref: linkBase ? `${linkBase}#${anchor}` : null,
       time: fmtTime(record.at),
       actor: kind,
       forRole,
@@ -131,9 +157,16 @@ export function renderCycle(cycle, tableNumber, allCycles = []) {
       hash: hash.slice(0, 8),
       fullHash: hash,
       prior: seq > 1 ? String(seq - 1) : null,
-      priorAnchor: seq > 1 ? `${cycle.cycle}-${seq - 1}` : null,
+      priorAnchor,
+      priorHref: linkBase && priorAnchor ? `${linkBase}#${priorAnchor}` : null,
     };
   });
+}
+
+// A real cycle file, rendered with the same components as the sample.
+export function renderCycle(cycle, tableNumber, allCycles = []) {
+  const { records } = cycle;
+  const rows = cycleRows(cycle, allCycles);
   const times = records.map((r) => r.record.at).filter(Boolean).sort();
   const closed = records.some((r) => r.record.event === "cycle_closed");
   const count = (kind) => rows.filter((r) => r.actor === kind);

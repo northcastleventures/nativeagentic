@@ -213,6 +213,31 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
 .badge-compact .glyph { width: 10px; height: 10px; }
 .glyph-8 { width: 8px; height: 8px; }
 
+/* Brief page (Figma Brief / Desktop 137:989, Brief / Phone 137:1128). The accent marks the
+   record alone: only the Record heading carries the accent bar. */
+.breadcrumb ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--na-space-8); color: var(--na-text-secondary); }
+.breadcrumb li { display: inline-flex; align-items: center; gap: var(--na-space-8); }
+.brief-facts .facts { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--na-space-12) var(--na-space-16); margin: 0; }
+.brief-facts .fact { display: contents; }
+.brief-facts dt { align-self: center; }
+.brief-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fact-actor, .fact-state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--na-space-8); }
+.chip-state { font: 400 13px/1.38 var(--na-font-mono); letter-spacing: 0; color: var(--na-text-primary); }
+.code-frame { background: var(--na-code-surface); color: var(--na-code-text); border: 1px solid var(--na-border-strong); }
+.code-header { display: flex; align-items: center; gap: var(--na-space-8); padding: var(--na-space-8) var(--na-space-16) var(--na-space-8) var(--na-space-24); border-bottom: 1px solid var(--na-border-strong); color: var(--na-code-text-secondary); }
+.code-actions { margin-left: auto; }
+.copy-button.copy-button-ink { color: var(--na-code-text); border: 1px solid var(--na-code-text-secondary); gap: var(--na-space-4); padding: var(--na-space-4) var(--na-space-8); }
+.copy-button.copy-button-ink:hover { background: var(--na-code-surface); text-decoration: underline 1px; text-underline-offset: 0.2em; }
+.prompt-block { border: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt-hash { display: flex; flex-direction: column; gap: var(--na-space-4); }
+.hash-value { overflow-wrap: anywhere; }
+.runs-table td { font: 400 13px/1.38 var(--na-font-mono); }
+.runs-table tbody tr.total-row { background: none; }
+.runs-table .total-row td { border-bottom: 0; }
+.runs-table .total-row td:first-child { font: 600 14px/1.43 var(--na-font-sans); }
+.ledger-table tr.data-row td { background: var(--na-surface-panel); padding: var(--na-space-12); }
+.data-row .t-label { display: block; }
+
 /* Between the phone and desktop frames (768 to 1247): the same two columns, narrowed to fit,
    with a side gutter; spec tables take the reading column's width and scroll inside it, so the
    page itself never scrolls sideways. */
@@ -292,6 +317,16 @@ th { text-align: left; vertical-align: bottom; font: 500 12px/1.33 var(--na-font
   .cycle-summary > :first-child, .cycle-summary > :nth-child(5) { grid-column: 1 / -1; }
   .cs-spacer { display: none; }
   .table-scroll { overflow: visible; }
+
+  /* Brief page on phones: facts stack label over value; 44px targets for the breadcrumb and pull request links. */
+  .page-brief .title-block > .margin-col:empty { display: none; }
+  .breadcrumb .link-mono, .runs-table .link-mono { display: inline-flex; align-items: center; min-height: 44px; }
+  .brief-facts .facts { grid-template-columns: minmax(0, 1fr); gap: var(--na-space-4); }
+  .brief-facts dd { margin-bottom: var(--na-space-8); }
+  .runs-table td:empty, .runs-table .total-row td:first-child { display: none; }
+  .runs-table td.num { text-align: left; }
+  .ledger-table tr.data-row { display: block; background: var(--na-surface-panel); }
+  .ledger-table tr.data-row td { padding: 0; }
 }
 
 /* 404 (Figma 404 / Desktop 132:552, 404 / Phone 132:727): one centred block, links stacked, 44 px targets. */

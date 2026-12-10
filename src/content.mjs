@@ -161,6 +161,50 @@ export const ledgerPage = {
   },
 };
 
+// Brief page (/ledger/briefs/<id>): fixed copy from design/pages/brief/copy.md (Figma
+// "Pages: Brief", 137:988, exported 2026-11-30). Values come from the brief file and the ledger.
+export const briefPage = {
+  breadcrumb: [
+    { label: "Ledger", href: "/ledger" },
+    { label: "Briefs", href: "/ledger/briefs" },
+  ],
+  factsCaption: "Brief facts",
+  facts: {
+    id: "Brief id",
+    repo: "Repository",
+    kind: "Kind",
+    proposer: "Proposer",
+    reviewer: "Reviewer",
+    budget: "Budget",
+    licence: "Licence",
+    state: "State",
+  },
+  notCommitted: "not yet committed",
+  proposed: "(proposed)",
+  carriedTo: "carried to",
+  howToRead: {
+    heading: "How to read this",
+    body: "State names are the ledger's own. proposed: submitted. reviewer_committed: a reviewer has agreed to review the result. eligible: the reviewer approved the prompt. selected: the steward set aside its budget. running, run_finished: an agent run. pr_opened: a pull request is waiting for review. returned: the reviewer sent it back. awaiting_reviewer: its reviewer withdrew. merged, rejected, abandoned: finished.",
+  },
+  ledgerState: {
+    heading: "Ledger state",
+    body: "State comes from the ledger, not from the brief file. The budget is the cap recorded when the reviewer approved the prompt.",
+  },
+  sections: { doneWhen: "Done when", scope: "Scope", prompt: "Prompt", runs: "Runs and cost", record: "Record" },
+  promptLabel: { lang: "TEXT", name: "prompt" },
+  copy: "Copy",
+  hashNote: "SHA-256 of this prompt, recorded when the reviewer approved it",
+  notApproved: "Not yet approved.",
+  runsCaption: "Runs and cost",
+  runsColumns: ["Run", "Started (UTC)", "Finished (UTC)", "Model", "Metered cost (USD)", "Pull request"],
+  budgetUsed: "Budget used (USD)",
+  runsUsed: "Runs used:",
+  noRuns: "No runs yet.",
+  recordCaption: "Ledger events, brief",
+  // Not in copy.md: shown in the State row when the ledger holds no record for the brief.
+  noRecord: "No ledger record yet",
+};
+
 export const notFound = {
   title: "Page not found",
   body: "This page does not exist.",
