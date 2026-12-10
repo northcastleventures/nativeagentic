@@ -36,7 +36,7 @@ pnpm check          # everything CI runs
 | `tokens:check` | `tokens.css` is stale, a colour is typed outside it, a CSS variable is undefined, or a text pair is below 4.5:1 |
 | `check:specs` | a specification no longer matches the blob hash in `specs/HISTORY.md` |
 | `build` | a page cannot be rendered |
-| `check:dist` | a page lacks noindex, a title, Open Graph tags or the footer facts; `robots.txt` is not disallow-all; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
+| `check:dist` | a page lacks a title, Open Graph tags, its canonical link or the footer facts; a page but the 404 carries noindex, or the 404 lacks it; `robots.txt` disallows anything or does not name the sitemap; `sitemap.xml` does not list exactly the canonical URLs; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
 | `check:copy` | a banned word, "LLC" after Native Agentic, a page naming Native Agentic without the planned-company line, TruCast without its related-party line, the one-word lockup spelling outside the lockup, or placeholder text |
 | `test:ledger` | the Ledger page does not render an empty ledger or a cycle file (synthetic fixture in `scripts/fixtures/ledger`) |
 | `test` (`node --test test/*.test.mjs`) | a test in `test/` fails |
@@ -54,7 +54,7 @@ After changing `tokens/tokens.json` or `tokens/site.json`, run `pnpm tokens`.
 
 ## Deploy
 
-The Vercel project `nativeagentic` builds `main` with `vercel.json`: `pnpm install --frozen-lockfile`, `pnpm build`, output `dist/`, clean URLs, no environment variables. Every response carries `X-Robots-Tag: noindex` and every page `<meta name="robots" content="noindex">` until Parham lifts it. Merging and deploying are Parham's decisions.
+The Vercel project `nativeagentic` builds `main` with `vercel.json`: `pnpm install --frozen-lockfile`, `pnpm build`, output `dist/`, clean URLs, no environment variables. Parham opened the site to search engines on 2026-12-10: each page but the 404 carries a canonical link at `https://www.nativeagentic.com`, `robots.txt` allows crawling and names `sitemap.xml`, and only the 404 page carries noindex. Merging and deploying are Parham's decisions.
 
 ## Licence
 

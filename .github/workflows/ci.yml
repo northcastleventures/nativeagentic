@@ -29,7 +29,7 @@ jobs:
         run: pnpm check:specs
       - name: Build
         run: pnpm build
-      - name: Built site (noindex, links, no third-party assets, fonts)
+      - name: Built site (canonical links, sitemap, links, no third-party assets, fonts)
         run: pnpm check:dist
       - name: Copy rules (banned words, planned-company line, TruCast, spelling, placeholders)
         run: pnpm check:copy

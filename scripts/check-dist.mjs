@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Checks the built site in dist/ (run `pnpm build` first):
-// - every page exists, has one <h1>, a title, a description and Open Graph tags, and
-//   carries <meta name="robots" content="noindex">;
-// - robots.txt disallows everything and there is no sitemap;
+// - every page exists, has one <h1>, a title, a description and Open Graph tags; every page but the
+//   404 carries a canonical link at the served host and no noindex, and the 404 carries noindex;
+// - robots.txt allows crawling and names the sitemap; sitemap.xml lists exactly the canonical URLs;
+// - vercel.json sends no X-Robots-Tag;
 // - no third-party script, stylesheet or font (but for the Ventures stream's GA4 snippet on a production
 //   build): every src/href is local, except the
 //   allowed outside links (reading list, Native Agentic social pages, the contact
@@ -42,7 +43,7 @@ const walk = (dir) =>
 const files = walk(dist).map((p) => relative(dist, p));
 
 for (const file of files) {
-  if (!/^(index\.html|404\.html|ledger\.html|specification\/(brief|ledger)\.html|robots\.txt|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+  if (!/^(index\.html|404\.html|ledger\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
     fail(`dist/${file} is not a site file.`);
   }
 }
@@ -51,7 +52,9 @@ for (const licence of ["OFL-Source-Serif-4.txt", "OFL-IBM-Plex-Sans.txt", "OFL-I
   if (!existsSync(path) || !/SIL Open Font License/.test(readFileSync(path, "utf8"))) fail(`dist/fonts/${licence} is missing or not the OFL.`);
 }
 const robots = existsSync(join(dist, "robots.txt")) ? readFileSync(join(dist, "robots.txt"), "utf8") : "";
-if (!/^User-agent:\s*\*\s*\nDisallow:\s*\/\s*$/m.test(robots)) fail("dist/robots.txt must be `User-agent: *` / `Disallow: /`.");
+if (!/^User-agent:\s*\*\s*$/m.test(robots) || /^Disallow:\s*\S/m.test(robots)) fail("dist/robots.txt must be `User-agent: *` with nothing disallowed.");
+if (!robots.includes(`Sitemap: ${site.origin}/sitemap.xml`)) fail(`dist/robots.txt must name ${site.origin}/sitemap.xml.`);
+if (/X-Robots-Tag/i.test(readFileSync(join(root, "vercel.json"), "utf8"))) fail("vercel.json must not send X-Robots-Tag: the site is open to search engines.");
 const css = readFileSync(join(dist, "styles/site.css"), "utf8");
 for (const m of css.matchAll(/url\(\s*["']?([^"')]+)/g)) {
   if (!m[1].startsWith("/fonts/")) fail(`site.css loads ${m[1]}; only /fonts/ is allowed.`);
@@ -88,9 +91,20 @@ for (const [file, expectedH1] of Object.entries(expected)) {
   else if (h1s[0][1].replace(/<[^>]+>/g, "").trim() !== expectedH1) fail(`dist/${file}: <h1> is "${h1s[0][1]}", expected "${expectedH1}".`);
 }
 
+const canonicals = new Set();
 for (const [file, html] of pages) {
   const where = `dist/${file}`;
-  if (!html.includes('<meta name="robots" content="noindex">')) fail(`${where}: robots noindex meta tag missing.`);
+  const noindex = html.includes('<meta name="robots" content="noindex">');
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
+  if (file === "404.html") {
+    if (!noindex) fail(`${where}: the 404 page must carry noindex.`);
+    if (canonical) fail(`${where}: the 404 page must not carry a canonical link.`);
+  } else {
+    if (noindex) fail(`${where}: carries noindex; only the 404 page may.`);
+    const path = file === "index.html" ? "/" : `/${file.replace(/\.html$/, "")}`;
+    if (canonical !== site.origin + path) fail(`${where}: canonical link is ${canonical ?? "missing"}, expected ${site.origin + path}.`);
+    else canonicals.add(canonical);
+  }
   if (!/<title>[^<]+<\/title>/.test(html)) fail(`${where}: <title> missing.`);
   for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'property="og:type"']) {
     if (!new RegExp(`<meta ${tag} content="[^"]+"`).test(html)) fail(`${where}: <meta ${tag}> missing.`);
@@ -110,7 +124,7 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const url = m[2].replace(/&amp;/g, "&");
     if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
-      if (allowed.has(url) || (isSpec && specLinks.has(url))) continue;
+      if (allowed.has(url) || (isSpec && specLinks.has(url)) || url === canonical) continue;
       fail(`${where}: outside link not on the allow-list: ${url}`);
       continue;
     }
@@ -124,8 +138,13 @@ for (const [file, html] of pages) {
   }
 }
 
+const sitemap = existsSync(join(dist, "sitemap.xml")) ? readFileSync(join(dist, "sitemap.xml"), "utf8") : "";
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+if (!sitemap.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"')) fail("dist/sitemap.xml is missing or not a sitemap.");
+if (locs.length !== canonicals.size || locs.some((l) => !canonicals.has(l))) fail(`dist/sitemap.xml lists ${locs.join(", ")}; expected the canonical URLs ${[...canonicals].join(", ")}.`);
+
 if (errors.length) {
   console.error(errors.map((e) => `check-dist: ${e}`).join("\n"));
   process.exit(1);
 }
-console.log(`check-dist: clean (${pages.size} pages, noindex on each, no third-party assets, links and fragments resolve)`);
+console.log(`check-dist: clean (${pages.size} pages, canonical links and sitemap agree, 404 noindex, no third-party assets, links and fragments resolve)`);
