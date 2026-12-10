@@ -8,6 +8,10 @@ export const site = {
   name: "Native Agentic",
   lockup: "NativeAgentic",
   origin: "https://nativeagentic.com",
+  // Google Analytics 4: the NCV Ventures property's one shared web stream, which every Ventures site sends to and which tells them apart
+  // by hostname (Parham, in chat, 2026-12-10; ncv-ecosystem governance/ANALYTICS_ROLLOUT.md). Public by design. Loaded on production
+  // builds only (Vercel's VERCEL_ENV), behind a consent banner (src/layout.mjs): nothing loads until the visitor accepts. No other analytics.
+  gaMeasurementId: "G-86MR27VR9W",
   plannedCompanyLine: "Native Agentic is a planned company, not yet formed. Inquiries route to North Castle Ventures.",
   contact: {
     org: "North Castle Ventures",

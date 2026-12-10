@@ -5,8 +5,8 @@
 //
 // Pages: / (home), /specification/brief and /specification/ledger (rendered from
 // specs/*.md at build time), /ledger (rendered from ledger/*.jsonl). Fonts are
-// copied from the @fontsource packages with their OFL licence files. No network,
-// no environment variables.
+// copied from the @fontsource packages with their OFL licence files. No network;
+// one environment variable, Vercel's VERCEL_ENV: a production build adds the GA4 snippet (src/layout.mjs).
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

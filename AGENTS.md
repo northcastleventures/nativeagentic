@@ -27,7 +27,7 @@ Every figure, date, name and source on the site is real and sourced, or it is no
 
 No page is built before it has a Figma design. The design record is the Figma file **Native Agentic: design system** (https://www.figma.com/design/Ja83afa7T8aErleEslAdHx): its variables and text styles, its component library, and the page designs on the "Pages: …" pages (home, specification, ledger; desktop 1440 and phone 390). Build from those frames; where code and Figma disagree, ask Parham.
 
-Key rules from the system: Source Serif 4 for reading, IBM Plex Sans for controls, IBM Plex Mono for figures and code; orange means "the record", never status or who acted; Person and Agent are shown by label, shape and typeface, never colour alone; 4.5:1 text contrast, 44px touch targets on phone; no analytics and no third-party scripts unless Parham decides otherwise.
+Key rules from the system: Source Serif 4 for reading, IBM Plex Sans for controls, IBM Plex Mono for figures and code; orange means "the record", never status or who acted; Person and Agent are shown by label, shape and typeface, never colour alone; 4.5:1 text contrast, 44px touch targets on phone; no analytics and no third-party scripts unless Parham decides otherwise. He decided one (2026-12-10): Google Analytics 4 on the NCV Ventures property's shared stream, on production builds only and behind a consent banner (`site.gaMeasurementId`, `src/layout.mjs`): nothing loads and no cookie is set until the visitor accepts. Nothing else.
 
 ## The specifications
 
