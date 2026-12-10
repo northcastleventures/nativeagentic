@@ -9,12 +9,17 @@
 //   allowed outside links (reading list, Native Agentic social pages, the contact
 //   address, and links the specifications themselves carry);
 // - every internal link and #fragment resolves; no duplicate ids;
+//   (a link to /ledger/briefs may name the briefs index before a build writes it);
+// - every brief file has its page at /ledger/briefs/<id> with the brief's title as <h1>, and a
+//   brief page may link to the pull requests the ledger's pr_opened records name;
 // - fonts are self-hosted with their OFL licence files;
 // - the footer carries the contact facts on every page;
 // - only site files are deployed.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BRIEF_ID, parseBrief } from "../lib/brief.mjs";
+import { readLedger } from "../lib/ledger.mjs";
 import { home, site } from "../src/content.mjs";
 import { analyticsSnippet } from "../src/layout.mjs";
 
@@ -34,6 +39,25 @@ const expected = {
   "ledger.html": "Ledger",
   "404.html": "Page not found",
 };
+// One page per brief file (scripts/build.mjs), titled with the brief's own title.
+const briefsDir = join(root, "briefs");
+for (const name of existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => n.endsWith(".md") && BRIEF_ID.test(n.slice(0, -3))) : []) {
+  const fm = parseBrief(readFileSync(join(briefsDir, name), "utf8")).frontMatter;
+  expected[`ledger/briefs/${name.slice(0, -3)}.html`] = String(fm?.title ?? "");
+}
+// The briefs index is another brief's page; until a build writes it, links to it are allowed.
+const PENDING_PATHS = new Set(["/ledger/briefs"]);
+// Pull requests the ledger names (pr_opened); brief pages link to them.
+const prLinks = new Set(
+  readLedger(join(root, "ledger"))
+    .entries.map((e) => e.record)
+    .filter((r) => r && r.event === "pr_opened" && typeof r.pr === "string")
+    .map((r) => r.pr),
+);
+// Words taken from a brief file (data-verbatim="brief", and the prompt's copy value) are the
+// brief's text, escaped by the build: they may name analytics without loading any.
+const withoutBriefText = (html) =>
+  html.replace(/<(\w+)\b[^>]*data-verbatim="brief"[^>]*>[\s\S]*?<\/\1>/g, "").replace(/\sdata-copy="[^"]*"/g, "");
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((entry) => {
@@ -43,7 +67,7 @@ const walk = (dir) =>
 const files = walk(dist).map((p) => relative(dist, p));
 
 for (const file of files) {
-  if (!/^(index\.html|404\.html|ledger\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs\/\d{4}-\d{2}-\d{3}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
     fail(`dist/${file} is not a site file.`);
   }
 }
@@ -113,7 +137,8 @@ for (const [file, html] of pages) {
   for (const id of new Set(all.filter((id, i) => all.indexOf(id) !== i))) fail(`${where}: duplicate id "${id}".`);
   for (const m of html.matchAll(/<script\b[^>]*\bsrc=/g)) fail(`${where}: external script tag ${m[0]}.`);
   // The one analytics allowed: the Ventures stream's GA4 snippet, exactly as src/layout.mjs writes it (production builds only).
-  const rest = html.split(analyticsSnippet(site.gaMeasurementId)).join("");
+  const isBrief = file.startsWith("ledger/briefs/");
+  const rest = (isBrief ? withoutBriefText(html) : html).split(analyticsSnippet(site.gaMeasurementId)).join("");
   if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(rest)) {
     fail(`${where}: analytics or third-party asset reference.`);
   }
@@ -124,12 +149,13 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const url = m[2].replace(/&amp;/g, "&");
     if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
-      if (allowed.has(url) || (isSpec && specLinks.has(url)) || url === canonical) continue;
+      if (allowed.has(url) || (isSpec && specLinks.has(url)) || (isBrief && prLinks.has(url)) || url === canonical) continue;
       fail(`${where}: outside link not on the allow-list: ${url}`);
       continue;
     }
     const [path, fragment] = url.split("#");
     const target = path === "" ? file : resolve(path);
+    if (!target && PENDING_PATHS.has(path) && !fragment) continue;
     if (!target) {
       fail(`${where}: link to ${url} does not resolve.`);
       continue;

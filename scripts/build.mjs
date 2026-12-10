@@ -1,18 +1,23 @@
 #!/usr/bin/env node
 // Builds the static site into dist/.
 //
-//   node scripts/build.mjs [--out <dir>] [--ledger <dir>]
+//   node scripts/build.mjs [--out <dir>] [--ledger <dir>] [--briefs <dir>]
 //
 // Pages: / (home), /specification/brief and /specification/ledger (rendered from
-// specs/*.md at build time), /ledger (rendered from ledger/*.jsonl). Fonts are
+// specs/*.md at build time), /ledger (rendered from ledger/*.jsonl), and
+// /ledger/briefs/<id>, one per brief file in briefs/ (src/brief-page.mjs; state and
+// costs from the ledger through lib/ledger.mjs). Fonts are
 // copied from the @fontsource packages with their OFL licence files. No network;
 // one environment variable, Vercel's VERCEL_ENV: a production build adds the GA4 snippet (src/layout.mjs).
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BRIEF_ID, parseBrief, validateBriefShape } from "../lib/brief.mjs";
+import { readLedger, replay } from "../lib/ledger.mjs";
+import { briefBody, briefView } from "../src/brief-page.mjs";
 import { page } from "../src/layout.mjs";
-import { readCycles } from "../src/ledger.mjs";
+import { cyclesFromLedger, readCycles } from "../src/ledger.mjs";
 import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
 import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
 import { home, ledgerPage, notFound, site } from "../src/content.mjs";
@@ -24,6 +29,7 @@ const arg = (name, fallback) => {
 };
 const out = arg("--out", join(root, "dist"));
 const ledgerDir = arg("--ledger", join(root, "ledger"));
+const briefsDir = arg("--briefs", join(root, "briefs"));
 
 // The date of the last commit, for "Last changed" and the ledger's "As of".
 // Falls back to the build date when there is no Git history (a tarball build).
@@ -89,6 +95,32 @@ pages.push({
     meta,
   }),
 });
+// Brief pages: one per brief file (briefs/<id>.md). A file that breaks the format stops the build.
+const ledger = readLedger(ledgerDir);
+const ledgerState = replay(ledger.entries);
+const ledgerCycles = cyclesFromLedger(ledger);
+const briefFiles = existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => BRIEF_ID.test(n.replace(/\.md$/, "")) && n.endsWith(".md")).sort() : [];
+for (const name of briefFiles) {
+  const parsed = parseBrief(readFileSync(join(briefsDir, name), "utf8"), { path: name });
+  const problems = validateBriefShape(parsed, { fundersAllowed: true });
+  if (problems.length) throw new Error(`build: ${name}: ${problems.map((p) => p.message).join("; ")}`);
+  if (parsed.frontMatter.id !== name.replace(/\.md$/, "")) throw new Error(`build: ${name}: the file name must be ${parsed.frontMatter.id}.md`);
+  const view = briefView({ parsed, state: ledgerState, cycles: ledgerCycles });
+  const route = `/ledger/briefs/${view.id}`;
+  pages.push({
+    file: `${route.slice(1)}.html`,
+    path: route,
+    html: page({
+      path: route,
+      title: `${view.title} · Native Agentic`,
+      description: `Brief ${view.id}, ${view.kind}, for ${view.repo}: ${view.title}.`,
+      active: "ledger",
+      body: `<div class="page-ledger page-brief">${briefBody(view)}</div>`,
+      scripts: copyScript,
+      meta,
+    }),
+  });
+}
 pages.push({
   file: "404.html",
   html: page({
@@ -137,4 +169,4 @@ write(
     .join("\n")}\n</urlset>\n`,
 );
 
-console.log(`build: ${pages.length} pages, ${cycles.length} ledger cycle file(s) -> ${out}`);
+console.log(`build: ${pages.length} pages (${briefFiles.length} brief page(s)), ${cycles.length} ledger cycle file(s) -> ${out}`);
