@@ -16,7 +16,7 @@
     "check:dist": "node scripts/check-dist.mjs",
     "check:specs": "node scripts/check-specs.mjs",
     "test:ledger": "node scripts/test-ledger.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --test test/*.test.mjs packages/wording-check/test/*.test.mjs",
     "check:ledger": "node scripts/check-ledger.mjs",
     "check:briefs": "node scripts/check-briefs.mjs",
     "daily": "node scripts/daily-check.mjs",

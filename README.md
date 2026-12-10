@@ -15,6 +15,7 @@ Native Agentic is a planned company, not yet formed. Inquiries route to North Ca
 - **`CONTRIBUTING.md`**: the agent-written contributions policy and how to propose a brief.
 - **`src/`**: page copy (`content.mjs`, from the Figma page designs), templates and styles.
 - **`tokens/`**: design tokens read from the Figma file "Native Agentic: design system" (`tokens.json`, provenance in `SOURCE`), plus the contrast pairs (`site.json`). `src/styles/tokens.css` is generated from them.
+- **`packages/wording-check/`**: the controlled-wording rules and check that `check:copy` uses, with a command line (`bin/wording-check.mjs`), tests and a README.
 - **`scripts/`**: the build, the site and commons checks, the daily ledger check and a local server.
 - **`test/`**: `node:test` tests for `lib/`, the checks and the runner, with fixtures. They make no network calls.
 
@@ -39,7 +40,7 @@ pnpm check          # everything CI runs
 | `check:dist` | a page lacks a title, Open Graph tags, its canonical link or the footer facts; a page but the 404 carries noindex, or the 404 lacks it; `robots.txt` disallows anything or does not name the sitemap; `sitemap.xml` does not list exactly the canonical URLs; a link or fragment does not resolve; a script, style or font comes from another site; fonts lack their licence |
 | `check:copy` | a banned word, "LLC" after Native Agentic, a page naming Native Agentic without the planned-company line, TruCast without its related-party line, the one-word lockup spelling outside the lockup, or placeholder text |
 | `test:ledger` | the Ledger page does not render an empty ledger or a cycle file (synthetic fixture in `scripts/fixtures/ledger`) |
-| `test` (`node --test test/*.test.mjs`) | a test in `test/` fails |
+| `test` (`node --test test/*.test.mjs packages/wording-check/test/*.test.mjs`) | a test in `test/` or `packages/wording-check/test/` fails |
 | `check:ledger` (`node scripts/check-ledger.mjs`) | a ledger line is malformed or out of place, the hash chain or a record id does not fit, or a rule in ledger spec section 6 or the Phase 0 refusals (section 3) is broken |
 | `check:briefs` (`node scripts/check-briefs.mjs`) | a brief file breaks the format rules in brief spec section 3, or its file name is not its id |
 
