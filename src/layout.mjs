@@ -72,6 +72,7 @@ const footer = ({ specVersion, lastChanged }) => `
         <span>${esc(site.contact.address)}</span><span aria-hidden="true">·</span>
         <a class="link-quiet" href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a>
       </p>
+      <p class="t-ui"><a class="link" href="${esc(site.contact.inquiry)}">Ask about the method or a ledger entry${icons.external}</a></p>
       <p class="t-ui social-line"><span>${esc(site.name)}:</span>${site.social.map((s) => externalLink(s.href, s.label, "link link-ui")).join("")}</p>
       <p class="t-mono-small meta-line"><span>${esc(site.legal)}</span><span>Specification <span class="version">${esc(specVersion)}</span></span><span>Last changed ${esc(lastChanged)}</span></p>
     </div>
@@ -150,6 +151,19 @@ export const analyticsSnippet = (id) => `<section class="consent-banner" data-co
 
 const analytics = () => (process.env.VERCEL_ENV === "production" && site.gaMeasurementId ? analyticsSnippet(site.gaMeasurementId) : "");
 
+const card = `${site.origin}/share.png`;
+const imageDescription = "Native Agentic. A person and an agent work under the same rules. The record shows who acted.";
+
+const discovery = (path, title, description) => {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": path === "/ledger/briefs" ? "CollectionPage" : "WebPage",
+    url: site.origin + path, name: title, description, image: card, inLanguage: "en",
+    isPartOf: { "@type": "WebSite", name: site.name, url: `${site.origin}/` },
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
+};
+
 export const page = ({ path, title, description, active, body, scripts = "", meta, noindex = false }) => `<!doctype html>
 <html lang="en">
 <head>
@@ -161,6 +175,18 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : `<link rel="canonical" 
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${esc(site.origin + path)}">
+<meta property="og:site_name" content="${esc(site.name)}">
+<meta property="og:image" content="${card}">
+<meta property="og:image:alt" content="${esc(imageDescription)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${card}">
+<meta name="twitter:image:alt" content="${esc(imageDescription)}">
+${noindex ? "" : discovery(path, title, description)}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles/site.css">

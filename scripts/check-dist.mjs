@@ -82,7 +82,7 @@ const walk = (dir) =>
 const files = walk(dist).map((p) => relative(dist, p));
 
 for (const file of files) {
-  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs(\/\d{4}-\d{2}-\d{3})?\.html|ledger\/cycles\/\d{4}-\d{2}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs(\/\d{4}-\d{2}-\d{3})?\.html|ledger\/cycles\/\d{4}-\d{2}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|share\.png|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
     fail(`dist/${file} is not a site file.`);
   }
   if (isReportFile(file) && !reportFiles.has(file)) fail(`dist/${file}: a cycle report for a cycle with no cycle_closed record.`);
@@ -118,7 +118,7 @@ const specLinks = new Set(
     [...readFileSync(join(root, "specs", f), "utf8").matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
   ),
 );
-const allowed = new Set([site.contact.web, `mailto:${site.contact.email}`, ...site.social.map((s) => s.href), ...home.reading.items.map((i) => i.href)]);
+const allowed = new Set([site.contact.web, site.contact.inquiry, `mailto:${site.contact.email}`, ...site.social.map((s) => s.href), ...home.reading.items.map((i) => i.href)]);
 
 for (const [file, expectedH1] of Object.entries(expected)) {
   const html = pages.get(file);
@@ -131,6 +131,8 @@ for (const [file, expectedH1] of Object.entries(expected)) {
   else if (h1s[0][1].replace(/<[^>]+>/g, "").trim() !== expectedH1) fail(`dist/${file}: <h1> is "${h1s[0][1]}", expected "${expectedH1}".`);
 }
 
+const card = readFileSync(join(dist, "share.png"));
+if (card.readUInt32BE(16) !== 1200 || card.readUInt32BE(20) !== 630) fail("Share card should be 1200 by 630 pixels.");
 const canonicals = new Set();
 for (const [file, html] of pages) {
   const where = `dist/${file}`;
@@ -144,6 +146,12 @@ for (const [file, html] of pages) {
     const path = file === "index.html" ? "/" : `/${file.replace(/\.html$/, "")}`;
     if (canonical !== site.origin + path) fail(`${where}: canonical link is ${canonical ?? "missing"}, expected ${site.origin + path}.`);
     else canonicals.add(canonical);
+    const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+    if (!json || JSON.parse(json).url !== canonical) fail(`${where}: missing or mismatched structured URL.`);
+    for (const key of ['property="og:image"', 'name="twitter:image"']) {
+      if (!html.includes(`<meta ${key} content="${site.origin}/share.png">`)) fail(`${where}: invalid ${key}.`);
+    }
+    if (!html.includes('<meta name="twitter:card" content="summary_large_image">')) fail(`${where}: missing large preview.`);
   }
   if (!/<title>[^<]+<\/title>/.test(html)) fail(`${where}: <title> missing.`);
   for (const tag of ['name="description"', 'property="og:title"', 'property="og:description"', 'property="og:url"', 'property="og:type"']) {
