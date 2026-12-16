@@ -68,7 +68,7 @@ const footer = ({ specVersion, lastChanged }) => `
     <div class="footer-text">
       <p class="t-ui planned-line">${esc(site.plannedCompanyLine)}</p>
       <p class="t-ui contact-line">
-        <span>${esc(site.contact.org)}</span><span aria-hidden="true">·</span>
+        <a class="link-quiet" href="${esc(site.contact.web)}">${esc(site.contact.org)}</a><span aria-hidden="true">·</span>
         <span>${esc(site.contact.address)}</span><span aria-hidden="true">·</span>
         <a class="link-quiet" href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a>
       </p>
@@ -86,11 +86,20 @@ const menuScript = `<script>
   if (!button || !nav) return;
   button.hidden = false;
   document.documentElement.classList.add("has-menu");
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-expanded") !== "true";
+  const setMenu = (open) => {
     button.setAttribute("aria-expanded", String(open));
     button.textContent = open ? "Close" : "Menu";
     nav.classList.toggle("is-open", open);
+  };
+  button.addEventListener("click", () => setMenu(button.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      button.focus();
+    }
   });
 })();
 </script>`;

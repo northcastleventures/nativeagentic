@@ -15,6 +15,7 @@ export const site = {
   plannedCompanyLine: "Native Agentic is a planned company, not yet formed. Inquiries route to North Castle Ventures.",
   contact: {
     org: "North Castle Ventures",
+    web: "https://www.northcastleventures.com/contact#routing",
     address: "355 Main Street, Armonk, NY 10504",
     email: "info@northcastleventures.com",
   },

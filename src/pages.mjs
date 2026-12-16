@@ -1,40 +1,97 @@
-// Home and Ledger page bodies (Figma: home / Desktop 59:10, home / Phone 62:549,
+// Home and Ledger page bodies (Figma: NCV review 6:2 and 6:63,
 // ledger / Desktop 77:526, ledger / Phone 79:526).
 import { cycleReportPage, home, ledgerPage } from "./content.mjs";
 import { esc, externalLink, sampleChip, sectionHeading } from "./layout.mjs";
 import { actorBadge, cycleSummary, ledgerTable, renderCycle } from "./ledger.mjs";
 
-export function homeBody() {
-  const { definition: d } = home;
+// Render a historical excerpt, never a live Git status. Only link published briefs.
+export function ledgerExcerpt(cycles, briefIds) {
+  const cycle = cycles.filter(c => c.records.length).sort((a,b) => b.cycle.localeCompare(a.cycle))[0];
+  if (!cycle) return `<aside class="ledger-excerpt"><a class="link" href="/ledger">Read the ledger</a></aside>`;
+  const records = cycle.records.map(({ record }) => record);
+  const recent = new Map();
+  for (const { brief, event } of records) {
+    if (!brief || !briefIds.includes(brief)) continue;
+    recent.delete(brief);
+    recent.set(brief, event);
+  }
+  const date = records.at(-1).at.slice(0, 10);
+  const last = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+  const rows = [...recent].slice(-3).map(([id, event]) => {
+    const label = event.replace(/^pr_/, "pull request ").replaceAll("_", " ");
+    return `<li><a class="link t-mono-small" href="/ledger/briefs/${esc(id)}">${esc(id)}</a><span class="t-ui text-secondary">${esc(label[0].toUpperCase() + label.slice(1))}</span></li>`;
+  });
+  return `<aside class="ledger-excerpt" aria-labelledby="excerpt-title">
+    <header class="folio"><h2 id="excerpt-title"><a class="link" href="/ledger">Public ledger</a></h2><span>Cycle ${esc(cycle.cycle)}</span></header>
+    <div><p class="event-count">${records.length} ${records.length === 1 ? "event" : "events"}</p>
+    <p class="t-mono-small text-secondary">Last entry &nbsp;/&nbsp; <time datetime="${esc(date)}">${esc(last)}</time></p></div>
+    ${rows.length ? `<div><p class="t-ui text-secondary">Last recorded event by brief</p><ul>${rows.join("")}</ul></div>` : ""}
+    <a class="link see-briefs" href="/ledger/briefs">View all briefs</a>
+  </aside>`;
+}
+
+// Each group works without JavaScript. The counter adds feedback, with no storage or submission.
+export const testScript = `<script>
+(() => {
+  const test = document.querySelector(".self-test");
+  if (!test) return;
+  const status = test.querySelector("[role=status]");
+  const reset = test.querySelector("button");
+  const total = test.querySelectorAll("fieldset").length;
+  const update = () => {
+    const answers = Array.from(test.querySelectorAll("input:checked"), input => input.value);
+    const summary = answers.length === total
+      ? " · " + ["Yes", "No", "Unsure"].map(label => answers.filter(value => value === label).length + " " + label.toLowerCase()).join(", ")
+      : "";
+    status.textContent = answers.length + " of " + total + " answered" + summary;
+    reset.disabled = !answers.length;
+  };
+  test.addEventListener("change", update);
+  reset.addEventListener("click", () => {
+    test.querySelectorAll("input").forEach(input => input.checked = false);
+    update();
+    test.querySelector("input").focus();
+  });
+  reset.hidden = false;
+  window.addEventListener("pageshow", update);
+  update();
+})();
+</script>`;
+
+export function homeBody({ cycles = [], briefIds = [] } = {}) {
+  const { definition: d, test } = home;
   return `
 <section class="home-definition" aria-labelledby="definition">
-  <div class="margin-col"></div>
-  <div class="reading-col reading-760">
+  <div class="home-lead">
+    <p class="folio">01 &nbsp; / &nbsp; Definition</p>
     <h1 class="t-display" id="definition">${esc(home.title)}</h1>
-    <div class="definition-block">
-      <p class="t-h2 term"><dfn>${esc(d.term)}</dfn></p>
-      <p class="t-body">${esc(d.text)}</p>
-      <p class="t-mono-small text-secondary meta"><span>${esc(d.number)}</span><span>${esc(d.asOf)}</span></p>
-    </div>
+    <p class="definition-text">${esc(d.text)}</p>
     <div class="actions">
       ${home.actions.map((a) => `<a class="button button-${a.kind}" href="${esc(a.href)}">${esc(a.label)}</a>`).join("\n      ")}
     </div>
+    <p class="t-mono-small text-secondary">Definition · ${esc(d.asOf)}</p>
   </div>
+  ${ledgerExcerpt(cycles, briefIds)}
 </section>
 
-<section class="home-section" aria-labelledby="test">
-${sectionHeading(home.test.number, home.test.heading, "test")}
-  <div class="section-body"><div class="margin-col"></div><div class="reading-col stack-12">
-    <p class="t-body">${esc(home.test.intro)}</p>
-    <ol class="test-list">
-      ${home.test.questions
-        .map(
-          (q, i) =>
-            `<li class="test-item"><span class="t-mono text-secondary index">Q${i + 1}</span><p class="t-body">${esc(q)}</p></li>`,
-        )
-        .join("\n      ")}
-    </ol>
-  </div></div>
+<section class="self-test" aria-labelledby="test">
+  <div class="test-intro">
+    <p class="folio">02 &nbsp; / &nbsp; Self-assessment</p>
+    <h2 id="test">${esc(test.heading)}</h2>
+    <p class="t-mono-small" role="status"></p>
+    <p class="t-body-small text-secondary">${esc(test.intro)}</p>
+    <button class="link" type="button" hidden>Reset answers</button>
+  </div>
+  <ol class="questions">
+    ${test.questions.map((q, i) => `<li>
+      <fieldset>
+        <legend><span class="sr-only">Question ${i + 1}. </span>${esc(q)}</legend>
+        <div class="answers">${["Yes", "No", "Unsure"].map(answer =>
+          `<label><input type="radio" name="question-${i}" value="${answer}" autocomplete="off">${answer}</label>`
+        ).join("")}</div>
+      </fieldset>
+    </li>`).join("\n    ")}
+  </ol>
 </section>
 
 <section class="home-section" aria-labelledby="reading">
@@ -100,6 +157,7 @@ export function ledgerBody({ cycles, asOf, reports = [] }) {
   <div class="reading-col stack-24">
     <h1 class="t-h1">${esc(p.title)}</h1>
     <p class="t-body">${esc(p.description)}</p>
+    <a class="link see-briefs" href="/ledger/briefs">View all briefs</a>
     ${
       none
         ? `<div class="callout callout-note">
