@@ -42,7 +42,7 @@ export const sectionHeading = (number, title, id, { tag = "h2", margin = "", acc
   <div class="heading-row">${accent ? '<span class="accent-bar" aria-hidden="true"></span>' : ""}<${tag} id="${esc(id)}">${esc(title)}</${tag}></div>
 </div>`;
 
-const header = (active) => `
+const header = (active, path) => `
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="bar">
@@ -53,7 +53,7 @@ const header = (active) => `
         ${nav
           .map(
             (item) =>
-              `<li><a class="nav-item${item.key === active ? " is-active" : ""}" href="${esc(item.href)}"${item.key === active ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
+              `<li><a class="nav-item${item.key === active ? " is-active" : ""}" href="${esc(path === "/" && item.key === "ledger" ? "#public-ledger" : item.href)}"${item.key === active ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
           )
           .join("\n        ")}
       </ul>
@@ -68,7 +68,7 @@ const footer = ({ specVersion, lastChanged }) => `
     <div class="footer-text">
       <p class="t-ui planned-line">${esc(site.plannedCompanyLine)}</p>
       <p class="t-ui contact-line">
-        <span>${esc(site.contact.org)}</span><span aria-hidden="true">·</span>
+        <a class="link-quiet" href="${esc(site.contact.web)}">${esc(site.contact.org)}</a><span aria-hidden="true">·</span>
         <span>${esc(site.contact.address)}</span><span aria-hidden="true">·</span>
         <a class="link-quiet" href="mailto:${esc(site.contact.email)}">${esc(site.contact.email)}</a>
       </p>
@@ -86,11 +86,20 @@ const menuScript = `<script>
   if (!button || !nav) return;
   button.hidden = false;
   document.documentElement.classList.add("has-menu");
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-expanded") !== "true";
+  const setMenu = (open) => {
     button.setAttribute("aria-expanded", String(open));
     button.textContent = open ? "Close" : "Menu";
     nav.classList.toggle("is-open", open);
+  };
+  button.addEventListener("click", () => setMenu(button.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      button.focus();
+    }
   });
 })();
 </script>`;
@@ -157,7 +166,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : `<link rel="canonical" 
 <link rel="stylesheet" href="/styles/site.css">
 </head>
 <body>
-${header(active)}
+${header(active, path)}
 <main id="main" tabindex="-1">
 ${body}
 </main>

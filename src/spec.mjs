@@ -109,7 +109,7 @@ ${rows}
 </figure>\n`;
     },
     code({ text, lang }) {
-      return `<pre class="code-block"${lang ? ` data-lang="${esc(lang)}"` : ""}><code>${esc(text)}</code></pre>\n`;
+      return `<pre class="code-block" tabindex="0"${lang ? ` data-lang="${esc(lang)}"` : ""}><code>${esc(text)}</code></pre>\n`;
     },
   };
   marked.use({ renderer });

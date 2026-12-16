@@ -5,7 +5,7 @@
 //
 // Pages: / (home), /specification/brief and /specification/ledger (rendered from
 // specs/*.md at build time), /ledger (rendered from ledger/*.jsonl), and
-// /ledger/briefs/<id>, one per brief file in briefs/ (src/brief-page.mjs; state and
+// /ledger/briefs (src/briefs-index.mjs) and /ledger/briefs/<id>, one per brief file in briefs/ (src/brief-page.mjs; state and
 // costs from the ledger through lib/ledger.mjs), and /ledger/cycles/<cycle>, one report per
 // cycle whose file holds a cycle_closed record (lib/cycle-report.mjs, src/cycle-report.mjs;
 // indexed and in the sitemap like the other pages). Fonts are
@@ -19,10 +19,11 @@ import { BRIEF_ID, parseBrief, validateBriefShape } from "../lib/brief.mjs";
 import { closedCycles, cycleReport } from "../lib/cycle-report.mjs";
 import { readLedger, replay } from "../lib/ledger.mjs";
 import { briefBody, briefView } from "../src/brief-page.mjs";
+import { briefsDescription, briefsFilterScript, briefsIndexBody } from "../src/briefs-index.mjs";
 import { cycleReportBody } from "../src/cycle-report.mjs";
 import { page } from "../src/layout.mjs";
 import { cyclesFromLedger, readCycles, realCycleSummary } from "../src/ledger.mjs";
-import { copyScript, homeBody, ledgerBody } from "../src/pages.mjs";
+import { copyScript, homeBody, ledgerBody, testScript } from "../src/pages.mjs";
 import { parseSpec, renderSpec, specPages } from "../src/spec.mjs";
 import { cycleReportPage, home, ledgerPage, notFound, site } from "../src/content.mjs";
 
@@ -65,11 +66,6 @@ const meta = {
 };
 
 const pages = [];
-pages.push({
-  file: "index.html",
-  path: "/",
-  html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody(), meta }),
-});
 for (const [file, spec] of Object.entries(specs)) {
   const { route } = specPages[file];
   pages.push({
@@ -89,24 +85,12 @@ const cycles = readCycles(ledgerDir);
 const ledger = readLedger(ledgerDir);
 // Cycle reports: one per cycle with a cycle_closed record in its own file.
 const reportCycles = closedCycles(ledger.entries).filter((cycle) => cycles.some((c) => c.cycle === cycle));
-pages.push({
-  file: "ledger.html",
-  path: "/ledger",
-  html: page({
-    path: "/ledger",
-    title: "Ledger · Native Agentic",
-    description: ledgerPage.description,
-    active: "ledger",
-    body: `<div class="page-ledger">${ledgerBody({ cycles, asOf: gitDate("ledger"), reports: reportCycles })}</div>`,
-    scripts: copyScript,
-    meta,
-  }),
-});
 // Brief pages: one per brief file (briefs/<id>.md). A file that breaks the format stops the build.
 const ledgerState = replay(ledger.entries);
 const ledgerCycles = cyclesFromLedger(ledger);
 const briefFiles = existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => BRIEF_ID.test(n.replace(/\.md$/, "")) && n.endsWith(".md")).sort() : [];
 const briefTitles = {};
+const briefViews = [];
 for (const name of briefFiles) {
   const parsed = parseBrief(readFileSync(join(briefsDir, name), "utf8"), { path: name });
   const problems = validateBriefShape(parsed, { fundersAllowed: true });
@@ -114,6 +98,7 @@ for (const name of briefFiles) {
   if (parsed.frontMatter.id !== name.replace(/\.md$/, "")) throw new Error(`build: ${name}: the file name must be ${parsed.frontMatter.id}.md`);
   const view = briefView({ parsed, state: ledgerState, cycles: ledgerCycles });
   briefTitles[view.id] = view.title;
+  briefViews.push(view);
   const route = `/ledger/briefs/${view.id}`;
   pages.push({
     file: `${route.slice(1)}.html`,
@@ -129,6 +114,38 @@ for (const name of briefFiles) {
     }),
   });
 }
+pages.push({
+  file: "ledger.html",
+  path: "/ledger",
+  html: page({
+    path: "/ledger",
+    title: "Ledger · Native Agentic",
+    description: ledgerPage.description,
+    active: "ledger",
+    body: `<div class="page-ledger">${ledgerBody({ cycles, briefTitles, asOf: gitDate("ledger"), reports: reportCycles })}</div>`,
+    scripts: copyScript,
+    meta,
+  }),
+});
+// The index links exactly the pages created above, including briefs with no records yet.
+pages.push({
+  file: "ledger/briefs.html",
+  path: "/ledger/briefs",
+  html: page({
+    path: "/ledger/briefs",
+    title: "Briefs · Native Agentic",
+    description: briefsDescription,
+    active: "ledger",
+    body: `<div class="page-ledger page-briefs">${briefsIndexBody(briefViews, ledgerState)}</div>`,
+    scripts: briefViews.length ? briefsFilterScript : "",
+    meta,
+  }),
+});
+pages.unshift({
+  file: "index.html",
+  path: "/",
+  html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody({ cycles, briefTitles, briefViews }), scripts: testScript, meta }),
+});
 // Cycle reports. Brief ids link to /ledger/briefs/<id> only where the loop above wrote that page.
 for (const cycle of reportCycles) {
   const report = cycleReport(ledger.entries, cycle);

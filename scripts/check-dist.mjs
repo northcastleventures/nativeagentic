@@ -10,9 +10,9 @@
 //   allowed outside links (reading list, Native Agentic social pages, the contact
 //   address, and links the specifications themselves carry);
 // - every internal link and #fragment resolves; no duplicate ids;
-//   (a link to /ledger/briefs may name the briefs index before a build writes it);
-// - every brief file has its page at /ledger/briefs/<id> with the brief's title as <h1>, and a
-//   brief page may link to the pull requests the ledger's pr_opened records name;
+// - the briefs index lists each brief page and links back to the ledger; every brief file
+//   has its page at /ledger/briefs/<id> with the brief's title as <h1> and a breadcrumb back
+//   to the index. Both may link to the pull requests the ledger's pr_opened records name;
 // - every cycle with a cycle_closed record in its own file has its report at /ledger/cycles/<cycle>
 //   with "Cycle <cycle> report" as <h1>, and no other cycle has one; a report may link to the pull
 //   requests, release provenance and value sources the ledger names;
@@ -41,7 +41,8 @@ const expected = {
   "index.html": "What native agentic means",
   "specification/brief.html": "Native agentic briefs: specification",
   "specification/ledger.html": "Native agentic ledger: specification",
-  "ledger.html": "Ledger",
+  "ledger.html": "Public ledger",
+  "ledger/briefs.html": "Briefs",
   "404.html": "Page not found",
 };
 // One page per brief file (scripts/build.mjs), titled with the brief's own title.
@@ -50,9 +51,7 @@ for (const name of existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => 
   const fm = parseBrief(readFileSync(join(briefsDir, name), "utf8")).frontMatter;
   expected[`ledger/briefs/${name.slice(0, -3)}.html`] = String(fm?.title ?? "");
 }
-// The briefs index is another brief's page; until a build writes it, links to it are allowed.
-const PENDING_PATHS = new Set(["/ledger/briefs"]);
-// Pull requests the ledger names (pr_opened); brief pages and cycle reports link to them.
+// Pull requests the ledger names (pr_opened); the home previews, brief pages and cycle reports link to them.
 const ledgerEntries = readLedger(join(root, "ledger")).entries;
 const prLinks = new Set(
   ledgerEntries
@@ -83,7 +82,7 @@ const walk = (dir) =>
 const files = walk(dist).map((p) => relative(dist, p));
 
 for (const file of files) {
-  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs\/\d{4}-\d{2}-\d{3}\.html|ledger\/cycles\/\d{4}-\d{2}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
+  if (!/^(index\.html|404\.html|ledger\.html|ledger\/briefs(\/\d{4}-\d{2}-\d{3})?\.html|ledger\/cycles\/\d{4}-\d{2}\.html|specification\/(brief|ledger)\.html|robots\.txt|sitemap\.xml|favicon\.svg|styles\/site\.css|fonts\/[a-z0-9-]+\.woff2|fonts\/OFL-[A-Za-z0-9-]+\.txt)$/.test(file)) {
     fail(`dist/${file} is not a site file.`);
   }
   if (isReportFile(file) && !reportFiles.has(file)) fail(`dist/${file}: a cycle report for a cycle with no cycle_closed record.`);
@@ -119,7 +118,7 @@ const specLinks = new Set(
     [...readFileSync(join(root, "specs", f), "utf8").matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]),
   ),
 );
-const allowed = new Set([`mailto:${site.contact.email}`, ...site.social.map((s) => s.href), ...home.reading.items.map((i) => i.href)]);
+const allowed = new Set([site.contact.web, `mailto:${site.contact.email}`, ...site.social.map((s) => s.href), ...home.reading.items.map((i) => i.href)]);
 
 for (const [file, expectedH1] of Object.entries(expected)) {
   const html = pages.get(file);
@@ -154,7 +153,20 @@ for (const [file, html] of pages) {
   for (const id of new Set(all.filter((id, i) => all.indexOf(id) !== i))) fail(`${where}: duplicate id "${id}".`);
   for (const m of html.matchAll(/<script\b[^>]*\bsrc=/g)) fail(`${where}: external script tag ${m[0]}.`);
   // The one analytics allowed: the Ventures stream's GA4 snippet, exactly as src/layout.mjs writes it (production builds only).
-  const isBrief = file.startsWith("ledger/briefs/");
+  const isIndex = file === "ledger/briefs.html";
+  const isBrief = isIndex || file.startsWith("ledger/briefs/");
+  if (isBrief) {
+    const crumb = html.match(/<nav\b[^>]*aria-label="Breadcrumb"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
+    if (!crumb.includes('href="/ledger">Ledger</a>')) fail(`${where}: breadcrumb must link to the ledger.`);
+    if (isIndex) {
+      if (!crumb.includes('aria-current="page">Briefs<')) fail(`${where}: missing current Briefs breadcrumb.`);
+      const links = [...html.matchAll(/href="\/ledger\/briefs\/(\d{4}-\d{2}-\d{3})"/g)].map((m) => m[1]);
+      const ids = Object.keys(expected).filter((name) => name.startsWith("ledger/briefs/")).map((name) => name.slice(14, -5)).sort().reverse();
+      if (links.join(",") !== ids.join(",")) fail(`${where}: must link to every brief exactly once, newest first.`);
+    } else if (!crumb.includes('href="/ledger/briefs">Briefs</a>')) {
+      fail(`${where}: breadcrumb must link to the briefs index.`);
+    }
+  }
   const isReport = isReportFile(file);
   const rest = (isBrief || isReport ? withoutBriefText(html) : html).split(analyticsSnippet(site.gaMeasurementId)).join("");
   if (/googleapis|gstatic|googletagmanager|gtag\(|analytics|plausible|segment\.com|vercel-insights|_vercel\/insights/i.test(rest)) {
@@ -167,13 +179,12 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const url = m[2].replace(/&amp;/g, "&");
     if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
-      if (allowed.has(url) || (isSpec && specLinks.has(url)) || (isBrief && prLinks.has(url)) || (isReport && reportLinks.has(url)) || url === canonical) continue;
+      if (allowed.has(url) || (isSpec && specLinks.has(url)) || ((isBrief || file === "index.html") && prLinks.has(url)) || (isReport && reportLinks.has(url)) || url === canonical) continue;
       fail(`${where}: outside link not on the allow-list: ${url}`);
       continue;
     }
     const [path, fragment] = url.split("#");
     const target = path === "" ? file : resolve(path);
-    if (!target && PENDING_PATHS.has(path) && !fragment) continue;
     if (!target) {
       fail(`${where}: link to ${url} does not resolve.`);
       continue;

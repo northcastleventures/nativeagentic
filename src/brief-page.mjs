@@ -184,6 +184,7 @@ export function briefBody(v) {
 <div class="title-block">
   <div class="margin-col"></div>
   <div class="reading-col stack-24">
+    <a class="link see-briefs" href="/ledger">← Back to public ledger</a>
     <nav class="breadcrumb" aria-label="Breadcrumb"><ol class="t-mono-small">
       ${c.breadcrumb.map((b) => `<li><a class="link link-mono" href="${esc(b.href)}">${esc(b.label)}</a><span class="crumb-sep" aria-hidden="true">/</span></li>`).join("")}<li><span aria-current="page">${esc(v.id)}</span></li>
     </ol></nav>
