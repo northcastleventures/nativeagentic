@@ -100,7 +100,9 @@ main { max-width: 1200px; margin: 0 auto; padding: var(--na-space-64) 0 var(--na
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
 /* Analytics consent banner (production builds only): a card in the corner on wide screens, a bar at the foot on phones. */
 .consent-banner { position: fixed; right: var(--na-space-16); bottom: var(--na-space-16); z-index: 50; max-width: 28rem; padding: var(--na-space-16); border: 1px solid var(--na-border-strong); border-radius: var(--na-radius-md); background: var(--na-surface-panel); color: var(--na-text-primary); }
-.consent-banner[hidden] { display: none; }
+.cookie-settings { display: block; margin: 0 auto; padding: 12px 16px; color: var(--na-text-primary); background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; border: 0; }
+.cookie-settings[hidden], .consent-banner[hidden] { display: none; }
+.consent-actions button { min-height: 44px; flex: 1; }
 .consent-text { margin: 0; }
 .consent-actions { display: flex; gap: var(--na-space-8); margin-top: var(--na-space-12); }
 

@@ -106,22 +106,65 @@ const menuScript = `<script>
 </script>`;
 
 // Google Analytics 4 behind a consent banner, on production builds only (VERCEL_ENV is Vercel's own; a local or CI build leaves it unset and
-// carries neither). Nothing loads and no cookie is set until the visitor accepts; Decline loads nothing; the choice is kept in this browser.
+// carries neither). Nothing loads and no cookie is set until the visitor accepts; Decline loads nothing; the choice is stored locally and recorded separately from inquiries.
 // The loader is added by the inline script, not by a <script src> tag, and scripts/check-dist.mjs allows this exact snippet and nothing else.
-export const consentKey = "nativeagentic-analytics-consent";
+export const consentKey = "nativeagentic-analytics-consent-v1";
 export const analyticsSnippet = (id) => `<section class="consent-banner" data-consent-banner aria-labelledby="consent-title" hidden>
-  <p class="t-ui consent-text" id="consent-title">May we use Google Analytics cookies? They are for marketing only: they show us which pages people read.</p>
+  <p class="t-ui consent-text" id="consent-title">May we use Google Analytics cookies to see which pages people read? We save your choice separately from inquiries. You can change it anytime.</p>
   <div class="consent-actions">
     <button type="button" class="button button-primary" data-consent="granted">Accept</button>
     <button type="button" class="button button-primary" data-consent="denied">Decline</button>
   </div>
 </section>
+<button type="button" class="t-ui cookie-settings" data-cookie-settings hidden>Cookie settings</button>
 <script>
 (() => {
   const banner = document.querySelector("[data-consent-banner]");
+  const settings = document.querySelector("[data-cookie-settings]");
+  const decline = banner.querySelector('[data-consent="denied"]');
   const key = "${consentKey}";
+  const prefix = key + ":event:";
   const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
-  const write = (value) => { try { localStorage.setItem(key, value); } catch {} };
+
+  async function deliver(name, body) {
+    // Preview and local traffic never goes to the production collector.
+    const endpoint = location.protocol === "https:" && location.hostname.startsWith("www.")
+      ? "https://www.northcastleventures.com/api/analytics-consent" : "/api/analytics-consent";
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST", credentials: "omit", referrerPolicy: "strict-origin", redirect: "error",
+        headers: { "content-type": "application/json" }, body, keepalive: true,
+      });
+      if (response.status === 204) localStorage.removeItem(name);
+    } catch { /* Leave the event for the next visit or reconnect. */ }
+  }
+
+  function retry() {
+    try {
+      for (const name of Object.keys(localStorage).filter(k => k.startsWith(prefix))) {
+        const body = localStorage.getItem(name);
+        if (body) void deliver(name, body);
+      }
+    } catch { /* Storage is optional. */ }
+  }
+
+  function record(site, decision) {
+    const eventId = crypto.randomUUID();
+    const body = JSON.stringify({ eventId, site, decision, version: "ga4-v1" });
+    try { localStorage.setItem(prefix + eventId, body); } catch { /* Still attempt delivery. */ }
+    void deliver(prefix + eventId, body);
+  }
+
+  function clearGoogleCookies() {
+    for (const cookie of document.cookie.split(";")) {
+      const name = cookie.trim().split("=")[0];
+      if (!/^_ga(?:_[a-zA-Z0-9_-]+)?$/.test(name)) continue;
+      for (const domain of ["", location.hostname, location.hostname.replace(/^www\./, "")]) {
+        document.cookie = name + "=; Max-Age=0; Path=/" + (domain ? "; Domain=" + domain : "");
+      }
+    }
+  }
+
   const load = () => {
     if (document.getElementById("ga4-loader")) return;
     window.dataLayer = window.dataLayer || [];
@@ -134,17 +177,40 @@ export const analyticsSnippet = (id) => `<section class="consent-banner" data-co
     loader.src = "https://www.googletagmanager.com/gtag/js?id=${esc(id)}";
     document.head.append(loader);
   };
-  if (!banner) return;
-  const choice = read();
-  if (choice === "granted") load();
-  else if (choice !== "denied") banner.hidden = false;
-  banner.addEventListener("click", (event) => {
+  let current;
+  const apply = value => {
+    current = value;
+    banner.hidden = value === "granted" || value === "denied";
+    settings.hidden = !banner.hidden;
+    decline.textContent = value === "granted" ? "Withdraw" : "Decline";
+    window["ga-disable-${esc(id)}"] = value !== "granted";
+    if (value === "granted") load();
+    else {
+      try { clearGoogleCookies(); } catch { /* Cookie access may be blocked. */ }
+    }
+  };
+  apply(read());
+  retry();
+  window.addEventListener("online", retry);
+  window.addEventListener("storage", event => {
+    if (!event.key || event.key === key) apply(read());
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) apply(read());
+  });
+  settings.addEventListener("click", () => {
+    settings.hidden = true;
+    banner.hidden = false;
+    banner.querySelector("button").focus();
+  });
+  banner.addEventListener("click", event => {
     const button = event.target.closest("[data-consent]");
     if (!button) return;
     const value = button.dataset.consent === "granted" ? "granted" : "denied";
-    write(value);
-    banner.hidden = true;
-    if (value === "granted") load();
+    const decision = current === "granted" && value === "denied" ? "withdrawn" : value;
+    try { localStorage.setItem(key, value); } catch {}
+    apply(value);
+    record("native-agentic", decision);
   });
 })();
 </script>`;
