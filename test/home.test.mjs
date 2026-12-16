@@ -28,11 +28,33 @@ test("the excerpt counts every event but links only the most recent action for e
     { cycle: "2027-06", records: [] },
     { cycle: "2027-04", records: [entry("2027-04-001", "merged")] },
   ];
-  const html = ledgerExcerpt(cycles, ["2027-05-001", "2027-05-002"]);
+  const html = ledgerExcerpt(cycles, { "2027-05-001": "First brief", "2027-05-002": "Build <the> index" });
+  assert.match(html, /Build &lt;the&gt; index/);
+  assert.ok(html.indexOf("Build &lt;the&gt; index") < html.indexOf("First brief"));
+  assert.equal(html.match(/<time datetime=/g)?.length, 3);
   assert.match(html, /4 events/);
   assert.match(html, /2 Jun 2027/);
   assert.match(html, /Merged/);
   assert.equal(html.match(/Pull request opened/g)?.length, 1);
   assert.match(html, /href="\/ledger\/briefs\/2027-05-002"/);
   assert.doesNotMatch(html, /2027-05-003|2027-04-001/);
+});
+
+test("the test returns through each local brief preview without storing or sending answers", () => {
+  const id = "2027-06-001";
+  const record = { brief: id, event: "pr_opened", at: "2027-06-02T01:20:00Z", pr: "https://github.com/example/project/pull/9" };
+  const html = homeBody({
+    cycles: [{ cycle: "2027-06", records: [{ record }] }],
+    briefTitles: { [id]: "First <report>" },
+    briefViews: [{ id, title: "First <report>", doneWhen: "Test & publish", rows: [{ record, seqHref: "/ledger#2027-06-1" }] }],
+  });
+  assert.ok(html.includes('href="#public-ledger">Inspect public ledger'));
+  assert.ok(html.includes('href="#brief-2027-06-001"'));
+  assert.ok(html.includes('id="brief-2027-06-001"'));
+  assert.ok(html.includes('href="#public-ledger">← Back to public ledger'));
+  assert.ok(html.includes('href="#test">← Return to the test'));
+  assert.ok(html.includes("First &lt;report&gt;"));
+  assert.ok(html.includes("Test &amp; publish"));
+  assert.ok(html.includes("Pull request #9"));
+  assert.ok(html.includes("The test does not grant approval."));
 });

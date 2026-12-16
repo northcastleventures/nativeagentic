@@ -29,9 +29,8 @@ export const site = {
 export const nav = [
   { label: "Definition", href: "/#definition", key: "home" },
   { label: "Test", href: "/#test", key: "test" },
-  { label: "Reading", href: "/#reading", key: "reading" },
-  { label: "Specification", href: "/specification/brief", key: "specification" },
   { label: "Ledger", href: "/ledger", key: "ledger" },
+  { label: "Specification", href: "/specification/brief", key: "specification" },
 ];
 
 export const home = {
@@ -42,7 +41,7 @@ export const home = {
     term: "native agentic",
     text: "An organization or system is native agentic when its records, permissions and audit trail let a person and an agent do the same work under the same rules, and the record shows which one acted.",
     number: "1",
-    asOf: "As of 2026-11-28",
+    asOf: "2026-11-28",
   },
   actions: [
     { label: "Apply the test", href: "#test", kind: "primary" },
@@ -52,7 +51,7 @@ export const home = {
     number: "2",
     heading: "The test",
     intro:
-      "Seven questions anyone can apply to an organization or system: a company, a building, a software project. A yes to all seven means its records let a person and an agent do the same work under the same rules, and show which one acted.",
+      "Choose an answer for each question. Your answers stay here. The test does not grant approval.",
     questions: [
       "Can a person and an agent each complete the same task through the same records and permissions?",
       "Does every action record which one acted, a person or an agent?",
@@ -104,7 +103,7 @@ export const home = {
 };
 
 export const ledgerPage = {
-  title: "Ledger",
+  title: "Public ledger",
   description:
     "The ledger records every brief, decision, run, review and cost in the commons, and whether a person or an agent acted. It is append-only.",
   phase0: {

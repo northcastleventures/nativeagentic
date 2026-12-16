@@ -42,7 +42,7 @@ export const sectionHeading = (number, title, id, { tag = "h2", margin = "", acc
   <div class="heading-row">${accent ? '<span class="accent-bar" aria-hidden="true"></span>' : ""}<${tag} id="${esc(id)}">${esc(title)}</${tag}></div>
 </div>`;
 
-const header = (active) => `
+const header = (active, path) => `
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="bar">
@@ -53,7 +53,7 @@ const header = (active) => `
         ${nav
           .map(
             (item) =>
-              `<li><a class="nav-item${item.key === active ? " is-active" : ""}" href="${esc(item.href)}"${item.key === active ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
+              `<li><a class="nav-item${item.key === active ? " is-active" : ""}" href="${esc(path === "/" && item.key === "ledger" ? "#public-ledger" : item.href)}"${item.key === active ? ' aria-current="page"' : ""}>${esc(item.label)}</a></li>`,
           )
           .join("\n        ")}
       </ul>
@@ -166,7 +166,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : `<link rel="canonical" 
 <link rel="stylesheet" href="/styles/site.css">
 </head>
 <body>
-${header(active)}
+${header(active, path)}
 <main id="main" tabindex="-1">
 ${body}
 </main>

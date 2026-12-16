@@ -41,7 +41,7 @@ const expected = {
   "index.html": "What native agentic means",
   "specification/brief.html": "Native agentic briefs: specification",
   "specification/ledger.html": "Native agentic ledger: specification",
-  "ledger.html": "Ledger",
+  "ledger.html": "Public ledger",
   "ledger/briefs.html": "Briefs",
   "404.html": "Page not found",
 };
@@ -51,7 +51,7 @@ for (const name of existsSync(briefsDir) ? readdirSync(briefsDir).filter((n) => 
   const fm = parseBrief(readFileSync(join(briefsDir, name), "utf8")).frontMatter;
   expected[`ledger/briefs/${name.slice(0, -3)}.html`] = String(fm?.title ?? "");
 }
-// Pull requests the ledger names (pr_opened); brief pages and cycle reports link to them.
+// Pull requests the ledger names (pr_opened); the home previews, brief pages and cycle reports link to them.
 const ledgerEntries = readLedger(join(root, "ledger")).entries;
 const prLinks = new Set(
   ledgerEntries
@@ -179,7 +179,7 @@ for (const [file, html] of pages) {
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) {
     const url = m[2].replace(/&amp;/g, "&");
     if (/^(https?:)?\/\//.test(url) || /^(mailto|tel|javascript|data):/i.test(url)) {
-      if (allowed.has(url) || (isSpec && specLinks.has(url)) || (isBrief && prLinks.has(url)) || (isReport && reportLinks.has(url)) || url === canonical) continue;
+      if (allowed.has(url) || (isSpec && specLinks.has(url)) || ((isBrief || file === "index.html") && prLinks.has(url)) || (isReport && reportLinks.has(url)) || url === canonical) continue;
       fail(`${where}: outside link not on the allow-list: ${url}`);
       continue;
     }

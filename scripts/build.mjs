@@ -85,19 +85,6 @@ const cycles = readCycles(ledgerDir);
 const ledger = readLedger(ledgerDir);
 // Cycle reports: one per cycle with a cycle_closed record in its own file.
 const reportCycles = closedCycles(ledger.entries).filter((cycle) => cycles.some((c) => c.cycle === cycle));
-pages.push({
-  file: "ledger.html",
-  path: "/ledger",
-  html: page({
-    path: "/ledger",
-    title: "Ledger · Native Agentic",
-    description: ledgerPage.description,
-    active: "ledger",
-    body: `<div class="page-ledger">${ledgerBody({ cycles, asOf: gitDate("ledger"), reports: reportCycles })}</div>`,
-    scripts: copyScript,
-    meta,
-  }),
-});
 // Brief pages: one per brief file (briefs/<id>.md). A file that breaks the format stops the build.
 const ledgerState = replay(ledger.entries);
 const ledgerCycles = cyclesFromLedger(ledger);
@@ -127,6 +114,19 @@ for (const name of briefFiles) {
     }),
   });
 }
+pages.push({
+  file: "ledger.html",
+  path: "/ledger",
+  html: page({
+    path: "/ledger",
+    title: "Ledger · Native Agentic",
+    description: ledgerPage.description,
+    active: "ledger",
+    body: `<div class="page-ledger">${ledgerBody({ cycles, briefTitles, asOf: gitDate("ledger"), reports: reportCycles })}</div>`,
+    scripts: copyScript,
+    meta,
+  }),
+});
 // The index links exactly the pages created above, including briefs with no records yet.
 pages.push({
   file: "ledger/briefs.html",
@@ -144,7 +144,7 @@ pages.push({
 pages.unshift({
   file: "index.html",
   path: "/",
-  html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody({ cycles, briefIds: Object.keys(briefTitles) }), scripts: testScript, meta }),
+  html: page({ path: "/", title: "What native agentic means · Native Agentic", description: home.description, active: "", body: homeBody({ cycles, briefTitles, briefViews }), scripts: testScript, meta }),
 });
 // Cycle reports. Brief ids link to /ledger/briefs/<id> only where the loop above wrote that page.
 for (const cycle of reportCycles) {

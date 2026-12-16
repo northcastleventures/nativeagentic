@@ -4,30 +4,83 @@ import { cycleReportPage, home, ledgerPage } from "./content.mjs";
 import { esc, externalLink, sampleChip, sectionHeading } from "./layout.mjs";
 import { actorBadge, cycleSummary, ledgerTable, renderCycle } from "./ledger.mjs";
 
-// Render a historical excerpt, never a live Git status. Only link published briefs.
-export function ledgerExcerpt(cycles, briefIds) {
-  const cycle = cycles.filter(c => c.records.length).sort((a,b) => b.cycle.localeCompare(a.cycle))[0];
-  if (!cycle) return `<aside class="ledger-excerpt"><a class="link" href="/ledger">Read the ledger</a></aside>`;
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const eventDate = at => `<time datetime="${esc(at.slice(0, 10))}">${esc(dateFormat.format(new Date(at)))}</time>`;
+
+function eventName(event) {
+  const label = event.replace(/^pr_/, "pull request ").replaceAll("_", " ");
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+// Select by ledger order, never by the live pull request state.
+function latestCycle(cycles, titles) {
+  const cycle = cycles.filter(c => c.records.length).sort((a, b) => b.cycle.localeCompare(a.cycle))[0];
+  if (!cycle) return { recent: [] };
   const records = cycle.records.map(({ record }) => record);
   const recent = new Map();
-  for (const { brief, event } of records) {
-    if (!brief || !briefIds.includes(brief)) continue;
-    recent.delete(brief);
-    recent.set(brief, event);
+  for (const record of records) {
+    if (!record.brief || !Object.hasOwn(titles, record.brief)) continue;
+    recent.delete(record.brief);
+    recent.set(record.brief, record);
   }
-  const date = records.at(-1).at.slice(0, 10);
-  const last = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date));
-  const rows = [...recent].slice(-3).map(([id, event]) => {
-    const label = event.replace(/^pr_/, "pull request ").replaceAll("_", " ");
-    return `<li><a class="link t-mono-small" href="/ledger/briefs/${esc(id)}">${esc(id)}</a><span class="t-ui text-secondary">${esc(label[0].toUpperCase() + label.slice(1))}</span></li>`;
+  return { cycle, records, recent: [...recent.values()].reverse().slice(0, 3) };
+}
+
+export function ledgerExcerpt(cycles, titles, { inline = false } = {}) {
+  const { cycle, records, recent } = latestCycle(cycles, titles);
+  const id = inline ? ' id="public-ledger" tabindex="-1"' : "";
+  if (!cycle) return `<aside${id} class="ledger-excerpt">
+    ${inline ? '<a class="link see-briefs" href="#test">← Return to the test</a>' : ""}
+    <a class="link" href="/ledger">Read the ledger</a></aside>`;
+  const rows = recent.map(({ brief, event, at }) => {
+    const href = inline ? `#brief-${brief}` : `/ledger/briefs/${brief}`;
+    return `<li>
+      <a class="record-link" href="${esc(href)}">
+        <span class="record-meta t-mono-small"><span>${esc(brief)}</span>${eventDate(at)}</span>
+        <span class="record-title">${esc(titles[brief])} <span aria-hidden="true">→</span></span>
+        <span class="t-ui text-secondary">${esc(eventName(event))}</span>
+      </a>
+    </li>`;
   });
-  return `<aside class="ledger-excerpt" aria-labelledby="excerpt-title">
-    <header class="folio"><h2 id="excerpt-title"><a class="link" href="/ledger">Public ledger</a></h2><span>Cycle ${esc(cycle.cycle)}</span></header>
-    <div><p class="event-count">${records.length} ${records.length === 1 ? "event" : "events"}</p>
-    <p class="t-mono-small text-secondary">Last entry &nbsp;/&nbsp; <time datetime="${esc(date)}">${esc(last)}</time></p></div>
+  return `<aside${id} class="ledger-excerpt" aria-labelledby="excerpt-title">
+    ${inline ? `<div class="ledger-intro"><h2 class="t-h1">Public ledger</h2><a class="link see-briefs" href="#test">← Return to the test</a>
+      <p class="t-body-small">Open a brief to see its history. A recorded event describes what happened on that date. The pull request may have changed since then.</p></div>` : ""}
+    <header class="folio"><h2 id="excerpt-title"><a class="link" href="${inline ? "#public-ledger" : "#cycles"}">Public ledger</a></h2><span>Cycle ${esc(cycle.cycle)}</span></header>
+    <div class="record-meta"><p class="event-count">${records.length} ${records.length === 1 ? "event" : "events"}</p>
+      <p class="t-mono-small text-secondary">Last entry &nbsp;/&nbsp; ${eventDate(records.at(-1).at)}</p></div>
     ${rows.length ? `<div><p class="t-ui text-secondary">Last recorded event by brief</p><ul>${rows.join("")}</ul></div>` : ""}
-    <a class="link see-briefs" href="/ledger/briefs">View all briefs</a>
+    <div class="record-meta">
+      <a class="link see-briefs" href="${inline ? "/ledger#cycles" : "#cycles"}"${inline ? ' target="_blank" rel="noopener"' : ""}>Open all ${records.length} ${records.length === 1 ? "record" : "records"} ↗</a>
+      <a class="link see-briefs" href="/ledger/briefs">View all briefs</a>
+    </div>
   </aside>`;
+}
+
+// Fragment navigation keeps answers in the original document. No answers
+// are saved to the URL, browser storage, a network request or analytics.
+function briefPreview(view) {
+  const rows = [...view.rows].reverse();
+  const id = esc(view.id);
+  const last = rows[0]?.record;
+  const pr = rows.find(({ record }) => record.event === "pr_opened")?.record.pr;
+  const number = pr?.match(/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+)\/?$/)?.[1];
+  return `<section id="brief-${id}" class="brief-preview" tabindex="-1" aria-labelledby="title-${id}">
+    <a class="link see-briefs" href="#public-ledger">← Back to public ledger</a>
+    <p class="folio">Brief / ${id}</p>
+    <h2 class="t-h1" id="title-${id}">${esc(view.title)}</h2>
+    ${last ? `<p class="record-meta last-event t-ui"><strong>${esc(eventName(last.event))}</strong>${eventDate(last.at)}</p>` : ""}
+    <div class="record-meta">
+      <a class="link see-briefs" href="/ledger/briefs/${id}" target="_blank" rel="noopener">Read full brief ↗</a>
+      ${number ? `<a class="link see-briefs" href="${esc(pr)}" target="_blank" rel="noopener external">Pull request #${number} ↗</a>` : ""}
+    </div>
+    <h3 class="t-h3">Completion criteria</h3>
+    <p class="t-body" data-verbatim="brief">${esc(view.doneWhen)}</p>
+    <h3 class="folio">Recorded events / ${rows.length}</h3>
+    <ol>${rows.map(({ record, seqHref }) => `<li><a class="link record-meta" href="${esc(seqHref)}" target="_blank" rel="noopener">
+      ${eventDate(record.at)} <span>${esc(eventName(record.event))} ↗</span>
+    </a></li>`).join("")}</ol>
+    <a class="link see-briefs" href="#test">← Return to the test</a>
+  </section>`;
 }
 
 // Each group works without JavaScript. The counter adds feedback, with no storage or submission.
@@ -58,7 +111,8 @@ export const testScript = `<script>
 })();
 </script>`;
 
-export function homeBody({ cycles = [], briefIds = [] } = {}) {
+export function homeBody({ cycles = [], briefTitles = {}, briefViews = [] } = {}) {
+  const recent = new Set(latestCycle(cycles, briefTitles).recent.map(record => record.brief));
   const { definition: d, test } = home;
   return `
 <section class="home-definition" aria-labelledby="definition">
@@ -69,23 +123,26 @@ export function homeBody({ cycles = [], briefIds = [] } = {}) {
     <div class="actions">
       ${home.actions.map((a) => `<a class="button button-${a.kind}" href="${esc(a.href)}">${esc(a.label)}</a>`).join("\n      ")}
     </div>
-    <p class="t-mono-small text-secondary">Definition · ${esc(d.asOf)}</p>
+    <p class="folio">Definition / ${esc(dateFormat.format(new Date(d.asOf)))}</p>
   </div>
-  ${ledgerExcerpt(cycles, briefIds)}
+  ${ledgerExcerpt(cycles, briefTitles, { inline: true })}
 </section>
 
+${briefViews.filter(view => recent.has(view.id)).map(briefPreview).join("")}
 <section class="self-test" aria-labelledby="test">
   <div class="test-intro">
     <p class="folio">02 &nbsp; / &nbsp; Self-assessment</p>
-    <h2 id="test">${esc(test.heading)}</h2>
-    <p class="t-mono-small" role="status"></p>
+    <h2 id="test" tabindex="-1">${esc(test.heading)}</h2>
     <p class="t-body-small text-secondary">${esc(test.intro)}</p>
-    <button class="link" type="button" hidden>Reset answers</button>
+    <div class="record-meta"><p class="t-mono-small" role="status"></p>
+      <button class="link" type="button" hidden>Reset answers</button>
+    </div>
+    <a class="link see-briefs" href="#public-ledger">Inspect public ledger →</a>
   </div>
   <ol class="questions">
     ${test.questions.map((q, i) => `<li>
       <fieldset>
-        <legend><span class="sr-only">Question ${i + 1}. </span>${esc(q)}</legend>
+        <legend><span class="question-number folio">${String(i + 1).padStart(2, "0")} / ${String(test.questions.length).padStart(2, "0")}<span class="answer-state" aria-hidden="true"></span></span>${esc(q)}</legend>
         <div class="answers">${["Yes", "No", "Unsure"].map(answer =>
           `<label><input type="radio" name="question-${i}" value="${answer}" autocomplete="off">${answer}</label>`
         ).join("")}</div>
@@ -131,7 +188,7 @@ ${sectionHeading(home.commons.number, home.commons.heading, "commons")}
 
 // `reports`: the cycles the build writes a report page for (/ledger/cycles/<cycle>); each
 // of their summaries links to it.
-export function ledgerBody({ cycles, asOf, reports = [] }) {
+export function ledgerBody({ cycles, briefTitles = {}, asOf, reports = [] }) {
   const p = ledgerPage;
   const ex = p.example;
   const none = cycles.length === 0;
@@ -156,8 +213,9 @@ export function ledgerBody({ cycles, asOf, reports = [] }) {
   </div>
   <div class="reading-col stack-24">
     <h1 class="t-h1">${esc(p.title)}</h1>
+    <a class="link see-briefs" href="/#test">← Return to the test</a>
     <p class="t-body">${esc(p.description)}</p>
-    <a class="link see-briefs" href="/ledger/briefs">View all briefs</a>
+    ${none ? '<a class="link see-briefs" href="/ledger/briefs">View all briefs</a>' : ledgerExcerpt(cycles, briefTitles)}
     ${
       none
         ? `<div class="callout callout-note">
