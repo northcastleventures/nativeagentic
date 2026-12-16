@@ -16,6 +16,7 @@ export const site = {
   contact: {
     org: "North Castle Ventures",
     web: "https://www.northcastleventures.com/contact#routing",
+    inquiry: "https://www.northcastleventures.com/contact?brand=native-agentic&utm_source=nativeagentic.com&utm_medium=ecosystem_referral&utm_campaign=ncv_ecosystem#inquiry",
     address: "355 Main Street, Armonk, NY 10504",
     email: "info@northcastleventures.com",
   },

@@ -198,6 +198,8 @@ for (const [pkg, files, licence] of fonts) {
   copyFileSync(join(dir, "LICENSE"), join(out, "fonts", licence));
 }
 
+copyFileSync(join(root, "public/share.png"), join(out, "share.png"));
+
 // Favicon: the lockup bar on the page surface, from the tokens.
 const tokens = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8")).color;
 write(
